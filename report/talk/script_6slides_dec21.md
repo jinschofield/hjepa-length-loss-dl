@@ -1,7 +1,7 @@
 # DL talk script (six slides, 21 Dec)
 
 Six slides with builds, one numbered paragraph per click. 499 spoken words: 4:00 at 130 words per minute, 3:30 at 150 (numbers counted as spoken, 2 seconds per slide change; limit 3:00).
-Slides: `slides_6slides_dec21.pdf`. Conditions and extra numbers: `deck_dec21_src/script_notes.md`.
+Slides: `schofield_dl_slides.pdf`. Conditions and extra numbers: `deck_dec21_src/script_notes.md`.
 
 ## Slide 1: Title and set-up (0:00–0:31, 67 words)
 

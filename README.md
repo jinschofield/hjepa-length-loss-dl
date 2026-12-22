@@ -38,7 +38,7 @@ Each job folder has a `README.md` that says which figure or claim it produces an
 ## What are the deliverables?
 
 - `report/summary.pdf` is the 4-page summary.
-- `report/talk/slides_6slides_dec21.pdf` and `report/talk/script_6slides_dec21.md` are the 3-minute talk. `report/talk/deck_dec21_src/script_notes.md` gives the source of each number on the slides.
+- `report/talk/schofield_dl_slides.pdf` and `report/talk/script_6slides_dec21.md` are the 3-minute talk. `report/talk/deck_dec21_src/script_notes.md` gives the source of each number on the slides.
 - `report/appendix.pdf` is the supplementary appendix: per-seed tables, the filed predictions with their verdicts, and material omitted for length.
 
 ## What does the project find?

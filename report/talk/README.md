@@ -2,9 +2,9 @@
 
 The talk that I present is the six-slide deck of 21 Dec. It follows the structure of the summary.
 
-- `slides_6slides_dec21.pdf` holds the six slides.
+- `schofield_dl_slides.pdf` holds the six slides.
 - `script_6slides_dec21.md` and `script_6slides_dec21.docx` hold the spoken script, with the click cues.
-- `slides_6slides_dec21.pptx` holds the slides as one page per click, with the script in the speaker notes.
+- `schofield_dl_slides.pptx` holds the slides as one page per click, with the script in the speaker notes.
 - `deck_dec21_src/` holds the source of the deck:
   - `gen_dl.py` writes the slide files;
   - `script.py` writes the script and the speaker notes;

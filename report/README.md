@@ -6,7 +6,7 @@ This folder holds the written deliverables of the project and the scripts that d
 
 - `summary.pdf` is the 4-page summary, references included. Its source is `summary.tex` with `references.bib`.
 - `appendix.pdf` is the supplementary appendix: per-seed tables, the filed predictions with their verdicts, and the material omitted from the summary for length. Its source is `appendix.tex`.
-- `talk/slides_6slides_dec21.pdf` is the 3-minute talk, and `talk/script_6slides_dec21.md` is its spoken script. `talk/deck_dec21_src/` holds its source and, in `script_notes.md`, the source of each number. `talk/README.md` explains the folder.
+- `talk/schofield_dl_slides.pdf` is the 3-minute talk, and `talk/script_6slides_dec21.md` is its spoken script. `talk/deck_dec21_src/` holds its source and, in `script_notes.md`, the source of each number. `talk/README.md` explains the folder.
 
 ## Which script draws each figure?
 
