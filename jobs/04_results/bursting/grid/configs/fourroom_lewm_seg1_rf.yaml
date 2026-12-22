@@ -1,0 +1,24 @@
+# Dec 11 (grid kit, by analogy with ant_lewm_seg1_rf / pusht_lewm_seg1_rf): FourRoom flat LeWM with level-1 blocks drawn from the
+# receptive fields of the 2-level random hierarchy (5/10/15 env steps at 0.8/0.15/0.05). The "length" lower level of the grid
+# (AntMaze's counterpart is the existing lewm_seg1_rf). Planned at the held 5-step block (fourroom_flat action_block 5).
+defaults:
+- fourroom_lewm
+- _self_
+output_model_name: fourroom_lewm_seg1_rf
+level1:
+  segmentation:
+    mode: random
+    d_min: 5
+    d_max: 15
+    stride: 5
+    hist: {"5": 0.8, "10": 0.15, "15": 0.05}
+    refresh: true
+    dur_loss_weight: 0.1
+  action_encoder:
+    input_dim: ${level1.wm.action_dim}
+    output_dim: 10
+    max_chunk: 15
+    d_model: 64
+    nhead: 2
+    num_layers: 1
+    queue_size: 0

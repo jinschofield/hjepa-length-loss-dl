@@ -1,0 +1,42 @@
+{
+ "AntMaze": {
+  "windows": 600,
+  "dims": 15,
+  "periodic_share": 0.5270671470801205,
+  "share_in_cycles_of_16_steps_or_less": 0.37105081890254327,
+  "distinct_frequencies": 1,
+  "dims_fast_periodic": 3
+ },
+ "FourRoom": {
+  "windows": 600,
+  "dims": 2,
+  "periodic_share": 0.8853543272501188,
+  "share_in_cycles_of_16_steps_or_less": 0.0007624172015790902,
+  "distinct_frequencies": 0,
+  "dims_fast_periodic": 0
+ },
+ "Push-T": {
+  "windows": 28,
+  "dims": 5,
+  "periodic_share": 0.8231009248208679,
+  "share_in_cycles_of_16_steps_or_less": 0.0,
+  "distinct_frequencies": 0,
+  "dims_fast_periodic": 0
+ },
+ "Scene": {
+  "windows": 1500,
+  "dims": 25,
+  "periodic_share": 0.7409138663314669,
+  "share_in_cycles_of_16_steps_or_less": 0.014912269826528305,
+  "distinct_frequencies": 0,
+  "dims_fast_periodic": 0
+ },
+ "Cube": {
+  "windows": 300,
+  "dims": 21,
+  "periodic_share": 0.6383192805476675,
+  "share_in_cycles_of_16_steps_or_less": 0.03156980785097985,
+  "distinct_frequencies": 0,
+  "dims_fast_periodic": 0
+ }
+}

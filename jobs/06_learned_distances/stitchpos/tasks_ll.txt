@@ -1,0 +1,4 @@
+sp_exp_q50 ant l2o_rand_uni ant_l2_seg_d5 - - /scratch/js16012/hjepa_home/distheads/ant_ll/s42
+podexp ant l2o_rand_uni ant_l2_seg_d5 - - /scratch/js16012/hjepa_home/distheads/ant_ll/s42
+sp_exp_q50 ant l2o_rand_uni ant_l2_seg - - /scratch/js16012/hjepa_home/distheads/ant_ll/s42
+podexp ant l2o_rand_uni ant_l2_seg - - /scratch/js16012/hjepa_home/distheads/ant_ll/s42

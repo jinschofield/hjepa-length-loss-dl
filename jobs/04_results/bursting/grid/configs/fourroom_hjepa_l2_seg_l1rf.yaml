@@ -1,0 +1,23 @@
+# Dec 11 (grid kit): end-to-end 2-level FourRoom with the "length" lower level (blocks 5/10/15 env steps as fourroom_lewm_seg1_rf),
+# level 2 segmented as in fourroom_hjepa_l2_seg. Top-level option by command-line overrides (see the grid kit README).
+defaults:
+- fourroom_hjepa_l2_seg
+- _self_
+output_model_name: fourroom_hjepa_l2_seg_l1rf
+level1:
+  segmentation:
+    mode: random
+    d_min: 5
+    d_max: 15
+    stride: 5
+    hist: {"5": 0.8, "10": 0.15, "15": 0.05}
+    refresh: true
+    dur_loss_weight: 0.1
+  action_encoder:
+    input_dim: ${level1.wm.action_dim}
+    output_dim: 10
+    max_chunk: 15
+    d_model: 64
+    nhead: 2
+    num_layers: 1
+    queue_size: 0

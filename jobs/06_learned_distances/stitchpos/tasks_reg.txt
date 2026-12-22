@@ -1,0 +1,14 @@
+sp_sv_w1 ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_sv_w10 ant l2o_fixed2 ant_l2_seg_d5 - -
+podsv ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_sig_w1 ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_sig_w10 ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_vic ant l2o_fixed2 ant_l2_seg_d5 - -
+podvic ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_sv_w1 ant l2o_fixed2 ant_l2_seg - -
+sp_sv_w10 ant l2o_fixed2 ant_l2_seg - -
+podsv ant l2o_fixed2 ant_l2_seg - -
+sp_sig_w1 ant l2o_fixed2 ant_l2_seg - -
+sp_sig_w10 ant l2o_fixed2 ant_l2_seg - -
+sp_vic ant l2o_fixed2 ant_l2_seg - -
+podvic ant l2o_fixed2 ant_l2_seg - -

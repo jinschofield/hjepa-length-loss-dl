@@ -1,0 +1,149 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.5in]{geometry}
+\usepackage{graphicx,xcolor,amsmath,amssymb,url,booktabs}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage[font=small,skip=4pt]{caption}
+\usepackage[compact]{titlesec}
+\titleformat*{\section}{\normalsize\bfseries}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\usepackage{stfloats}
+\setlist{itemsep=0pt,topsep=2pt,parsep=0pt}
+\setlength{\columnsep}{0.25in}
+\setlength{\bibsep}{0pt}
+\setlength{\tabcolsep}{3.5pt}
+\setlength{\textfloatsep}{4pt}
+\setlength{\floatsep}{4pt}
+\raggedbottom
+\linespread{0.94}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\tbd}{\textcolor{red}{--}}
+\renewcommand{\bibfont}{\fontsize{6}{7}\selectfont}
+\title{\vspace{-1.6em}\Large Going the Distance: Remedying Near-Sightedness in World Models}
+\author{Jin Schofield \\ \small DS-GA 1008, doctoral track \quad \small Code: \url{https://github.com/jinschofield/hjepa-length-loss-dl}}
+\date{\vspace{-2.4em}}
+\begin{document}
+\twocolumn[{%
+\begin{center}{\large\bfseries Going the Distance: Remedying Near-Sightedness in World Models}\\[2pt]{\small Jin Schofield \quad DS-GA 1008, doctoral track \quad Code: \url{https://github.com/jinschofield/hjepa-length-loss-dl}}\end{center}\vspace{-0.8em}
+\noindent\textbf{Abstract.} {\footnotesize In hierarchical joint-embedding predictive architectures (H-JEPA), several levels of abstraction are leveraged to plan towards a goal. At each level, model predictive control evaluates how well a candidate plan approaches the goal by measuring the distance to the goal in latent space. I find that this measure of distance 'plateaus', meaning that it barely changes with the real distance after a threshold distance from the goal. A result of this is that candidate plans end too early, for they cannot be rewarded when the latent space distance does not perceive that they get closer to the goal. Supplementing the H-JEPA with a learned distance model, such as one that learns quasimetric distances between states, corrects this problem. However, it requires the training of a specialized second model, use of said second model during planning time, and the use of contrastive negative samples during training. The latter is known for scaling poorly with dimension. I aim to determine whether it is possible to overcome this problem by improving the training of the world model alone. I train the highest level of the H-JEPA on action segments of varying length, and reward the latent space for being able to correctly recover the length of a segment via a small classifier head. I call this method variable-length training with a length loss (\emph{VTL}). With VTL, the share of tasks solved rises from 35\% to 64\% in AntMaze and from 70\% to 89\% in FourRoom. The gain arises because the planner is capable of taking larger moves, such that it passes the 'near-sightedness' threshold and begins to reach states that are pre-plateau, where progress can be better observed by MPC. Combining VTL with a residual predictor (VTLR) further improves performance such that it rivals the performance of QRL, the best-performing learned distance model we can add to H-JEPA as a second model. We observe that across a spectrum of environments varying from least like real robot data, to most like real robot data, VTLR has a trend of closing the gap and then passing QRL performance when an environment looks more like real robot data.
+}
+\vspace{0.2em}
+\begin{center}
+\includegraphics[width=0.48\textwidth]{figures/fig_problem_2panel.pdf}
+\vspace{-0.5em}
+\captionof{figure}{\textbf{When a state is sufficiently far from the goal, its latent distance to the goal appears flat, resulting in the proposed plans of H-JEPA stopping short.} (a) The goal distance of states when observed by the highest-level H-JEPA encoder, plotted against the real distance to the goal. A value of 1 along the y-axis pertains to the distance between two unrelated states. (b) The percent of the distance to the goal that remains after the final subgoal of the first plan proposed by H-JEPA. In navigation environments, the majority of the distance to the goal remains.}
+\label{fig:problem}
+\end{center}
+\vspace{0.1em}
+}]
+
+\section{Problem: A Plateau in the Latent Goal Distance}
+The encoder of the highest level of a hierarchical world model (WM) views states only for their low frequency features. This allows hierarchical WMs to perceive the long-term benefit of non-greedy actions such as back-tracking \citep{zhang2026hjepa,zhang2026hwm}. In H-JEPA, the highest level planner measures its progress with the latent distance between the predicted end of its plan and the goal, which I define as the \emph{goal distance}. The problem that I study, which I refer to as near-sightedness, is that the latent measure of goal distance collapses when we are sufficiently far from the goal, undermining our ability to reach far goals (Fig.~\ref{fig:problem}a).
+
+In other words, the perceived goal distance in latent space reaches a plateau far from the goal, meaning that it barely changes with the real distance. I measure this on expert trajectories of unmodified H-JEPA, which I refer to as \emph{plain}. In AntMaze, if we take one high-level step away from the goal, 21\% of the real distance is left but the latent space perceives us to be 70\% of the distance away. Every task starts on this plateau, meaning that the gradient of the goal distance is small at the beginning of a task.
+
+As a result of the plateau, the search of the planner stops early, and the plans of the upper level end far from the goal. I define the \emph{distance left} as the share of the goal distance that is left at the end of a plan. In real tasks, the first plan of plain H-JEPA leaves most of the distance in AntMaze and in FourRoom (Fig.~\ref{fig:problem}b). This problem is especially harmful for a hierarchical world model, given the purpose of its upper level.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.61\textwidth]{figures/fig_results.pdf}
+\vspace{-0.1em}
+\caption{\textbf{VTL improves success in maze environments. We also observe that plans end closer to the goal.} (a) Tasks solved by plain H-JEPA and by VTL (higher is better). The number above each pair is the gain with its 95\% interval.  (b) The distance left by the first plan (lower is better).  (c) We show the first plans of plain H-JEPA and of VTL in one FourRoom task. The black paths denote the correct route in the original training data, while the colored paths denote the imagined plans.}
+\label{fig:results}\vspace{-0.6em}
+\end{figure*}
+\section{Motivation: Avoiding Training Specialized Auxiliary Models and Contrastive Pairs}
+The existing remedy for this flattening goal distance perception is to use a second model that specializes in learning distance. T2G \citep{yu2026t2g}, TEMPO \citep{moukheiber2026tempo} and TRM \citep{li2026trm} each replace the goal distance with a learned temporal metric. The use of a second specialized model induces three disadvantages. Firstly, it requires the training of a second model, which the planner must evaluate for every candidate plan. Secondly, it is trained with negative samples, which are pairs of states that are pushed apart. These are known to not scale with dimension easily \citep{lecun2022path}. Finally, the choice of negative samples is an assumption that random pairs will always have distances we wish to contrast against, and it is not known whether this assumption holds for all scenarios where we might want to employ WMs. On DROID (real-robot recordings), adding QRL (quasimetric reinforcement learning, which teaches asymmetric distances between states) to the plain model does not improve its plans (Section~\ref{sec:cmp}), which is a first indication that the assumption may not hold there or that negative pairs are not sufficient regularization.
+
+In an effort to avoid these disadvantages, I study whether the world model itself can be trained to overcome the shortened plans that come as a result of its distance near-sightedness. I aim to rely on fewer such additions, in the hope that one world model that learns more of the structure of its environment will scale and generalize better. 
+
+\section{Method: Variable-Length Training with a Length Loss (VTL)}
+My method, VTL, changes only how the upper level of H-JEPA is trained, thus I first describe the two levels. H-JEPA encodes each frame into a level-1 state, and level 1 predicts the next state from a real action. I define a \emph{block} as the real actions of one level-1 step, a \emph{segment} as $\ell$ blocks, and a \emph{macro-step} as a segment of length 2, which is one step of the upper level (level 2). An action encoder $E$ maps the real actions of a segment, $a_{t:t+\ell}$, to one latent action $u$. The level-2 predictor $P$ maps a state and $u$ to the state at the end of the segment. As in LeWorldModel (LeWM) \citep{maes2026lewm}, each level is trained with a latent prediction loss and the regularizer SIGReg. Plain H-JEPA uses a fixed segment length of 2, meaning that its highest level only observes moves of one duration.
+
+In VTL, the highest level is instead trained on segments of three lengths, and an added 'length' loss term requires the length to be recoverable via a small MLP head from the embedding of the latent action and state. Specifically, $\ell \in \{1,2,3\}$ is sampled uniformly. A length head $h$ predicts $\ell$ from the state and $u$, and the predictor also takes the length as an input. The following loss is used to train the upper level, where CE is the cross-entropy.
+\begin{align*}
+u &= E(a_{t:t+\ell}), \qquad \hat z_{t+\ell} = P(z_t, u, \ell),\\[-2pt]
+\mathcal L &= \|\hat z_{t+\ell} - z_{t+\ell}\|^2 + 0.1\,\mathrm{CE}\big(h(z_t,u),\ell\big) + \lambda\,\mathrm{SIGReg}.
+\end{align*}
+At planning time, the length input is held at 2. I also train a control, which I call \emph{no loss}, that varies the lengths but gives the length head a weight of 0. In every case, the upper level is trained on a frozen, pre-trained level 1, such that only the upper level differs between the models.
+
+The same gradient-based planner is used for every model. It searches over level-2 latent actions by gradient descent, with the goal distance as its cost. As in HWM \citep{zhang2026hwm}, the planner keeps a stored set of 4{,}000 latent actions that were encoded from real segments. Every plan is initialized from this set, and every step of the search is kept within the range of the set.
+
+I evaluate every model by the share of tasks that it solves in four environments, which are observed as 64 $\times$ 64 images: AntMaze (the medium maze of OGBench with its designated 'stitch' offline dataset \citep{park2025ogbench}), FourRoom, Push-T and Cube. Scene is a fifth environment, with one training seed. Each task set has 50 tasks, and a task is solved if the agent reaches the goal within the step budget. The default task set has \emph{normal goals}, and a \emph{far-goal} set has goals that are five maze cells away in AntMaze or three doors away in FourRoom. Unless stated otherwise, I train three models (training seeds 42, 43 and 44) and evaluate each with three planner seeds. All intervals are 95\% hierarchical bootstrap intervals over training seeds and tasks.
+
+\section{Results: Tasks Solved}
+\begin{figure}[!b]
+\centering\includegraphics[width=0.55\columnwidth]{figures/fig_mechanism_tests.pdf}
+\vspace{-0.5em}
+\caption{\textbf{Tests of causality to verify our perceived mechanisms.} The y-axis is tasks solved (higher is better). Plain H-JEPA, and plain H-JEPA with a position read-out added to the planner's score (privileged labels). We observe that providing this read-out, which provides correct distance to the world model, recovers all of the advantage of VTL. We also remove the latent actions derived from length 1 and length 3 training from VTL, and notice a fall in performance. These experiments show that providing distance information to the model is useful, and that being able to take different lengths of actions is also useful.}
+\label{fig:mech}\vspace{-0.6em}
+\end{figure}
+\begin{figure*}[b]
+\begin{minipage}[b]{0.38\textwidth}\includegraphics[width=\linewidth]{figures/fig_beat_final4.png}\end{minipage}\hfill
+\begin{minipage}[b]{0.60\textwidth}
+\caption{\textbf{The only methods that solve more tasks than VTLR use a second specialized model. On real-robot data, no second specialized distance model improves on plain H-JEPA.} Top left: tasks solved in AntMaze. Top right: far goals that are five cells away. Bottom left: goals that are seven cells away. Bottom right: the end distance on DROID (lower is better). For tasks solved, higher is better. Orange denotes plain H-JEPA, and navy denotes VTLR, which is VTL with the residual predictor. Blue denotes plain H-JEPA with a learned distance (QRL, CRL, HILP, T2G). The outlined bars denote VTLR with a distance head that is trained on positive pairs only, meaning that no pairs of states are pushed apart. The ``1-episode pairs'' head learns the number of steps between two states of the same episode (exponential loss), and the ``stitched pairs'' head also uses pairs of states from two different episodes that the world model places within one macro-step of each other. As these heads keep the second model but remove the negative samples, their gain over VTLR can be attributed to a second model that is trained on temporal distance. The gap that remains to QRL can be attributed to the negative samples. The striped bars denote VTLR with QRL.}
+\label{fig:cmp}
+\end{minipage}
+\end{figure*}
+I first evaluate whether VTL improves performance in environments where the goal distance possesses a plateau. I find that VTL solves more tasks in FourRoom and AntMaze, which are the environments where the plans of plain end far from the goal (Fig.~\ref{fig:results}a). In Cube and Push-T, the change is not significant, and in Scene (training seed 42), VTL lowers the share of tasks solved. These are environments where the 'flattening' of the goal distance is less strong, or at least where the change in slope is less dramatic.
+
+We also find that the 'length' loss, which ensures that the length of an action segment can be decoded from the latent state and action, is integral for success. When the upper level is trained on variable lengths without the length loss, the model solves 43.6\% of tasks in AntMaze. This is a gain of 8.4 points over plain, which is less than a third of the gain of VTL.
+
+We also observe that the plans end nearer to the goal with VTL, for the first plan leaves little of the distance in FourRoom and AntMaze (Fig.~\ref{fig:results}b,c). I also measure whether these plans leave the plateau. At a state one macro-step before the goal, the goal distance is at 70\% of the value at the plateau. The imagined end of the first plan lies below this level in 20\% of the AntMaze tasks for plain H-JEPA and in 86\% for VTL. In FourRoom, these shares are 32\% and 87\%.
+
+\section{Mechanism: Causal Tests}\label{sec:mech}
+Can we establish some mechanisms for why VTL improves performance in these navigation environments with 'near-sightedness'? One (unfortunate) thing that can be noted is that VTL does not change the latent perception of goal distance. The values of the curve seen in Fig.~\ref{fig:problem}a are the same for plain H-JEPA, for the no-loss control and for VTL, within 0.03. However, the moves that the planner starts from are larger with VTL. I measure the first imagined move of the search as a share of one real macro-step, and this share grows from 0.42 to 0.87 in AntMaze and from 0.87 to 1.08 in FourRoom.
+
+I thus hypothesize that the plateau causes the failures of plain H-JEPA, and that the larger moves are the reason for the gain of VTL. I test each part of this hypothesis with one intervention (Fig.~\ref{fig:mech}). If the plateau causes the failures of plain H-JEPA, then plain should succeed when it is given a distance that does not plateau. If the larger moves are the reason for the gain of VTL, then VTL should lose its gain when its long moves are taken away.
+\begin{itemize}
+\item \emph{A distance measure that does not 'flatten', applied to plain H-JEPA.} I train a probe that predicts the position of the agent in the maze from a latent state. I then add a second term to the score of the plain planner, which is the distance between the position that the probe predicts for the end of a plan and the position of the goal. Unlike the latent goal distance, this term continues to grow with the real distance, such that it has no plateau. The probe is fitted on training episodes with the true positions as labels. With this change, plain H-JEPA solves more tasks than VTL in AntMaze at every training seed, and it solves every task in FourRoom. This verifies my hypothesis that the distance near-sightedness / plateau is inducing failure.
+\item \emph{VTL, restricted to moves of one length.} I restrict the stored set of the VTL model to its own latent actions of length 2, which removes those of length 1 and of length 3. In FourRoom, the share of tasks solved falls to near that of plain H-JEPA. In AntMaze, it falls below plain, meaning that the restriction also harms the model in some other way. Note that this test does not separate the moves of length 3 from those of length 1 (this is a next step of the project). However, this does seem to verify that the ability to take steps of different lengths, where VTL consistently takes larger steps, allows VTL to overcome the effects of the plateau.
+\end{itemize}
+
+This hypothesis is also consistent with VTL not helping outside of FourRoom and AntMaze. 'Near-sightedness' is a problem where the first plan of plain ends far from the goal (Fig.~\ref{fig:problem}). In Push-T and Cube, the first plan of plain H-JEPA leaves 22\% and 7\% of the distance, meaning that there is little left for VTL to improve. 
+
+\section{Interaction with a Residual Predictor}\label{sec:resid}
+I now ask whether VTL can be improved by concentrating the world model to focus on predicting the changes between states, rather than the actual states. This separate topic of residual prediction in hierarchical world models constituted additional research during the first semester of my PhD, but was submitted as content for the final project of my other class (where overlap with this project was not permitted, thus it will only be briefly mentioned in this work). Nonetheless, we see significant gains by making this change to using a residual predictor.  I refer to VTL with the residual predictor as \emph{VTLR}. The residual predictor relates to near-sightedness in the following way. On the plateau, the goal distance barely changes between candidate plans, thus performance depends heavily upon how much the end of an imagined plan moves when a latent action is changed. I find that the highest level of a world model preserves only 11\% of a perturbation that moves a state off the training manifold (but in a way that is realistic in the environment) in AntMaze, when it would normally preserve 59\% of changes to states directly observed in training data. This effect of the dynamical outcomes of perturbations to states not being generalized outside of direct training examples is worse in the highest levels of world models. Using a residual predictor instead, where the next state is decomposed into a copy of the previous state and a WM-predicted change, preserves 81\% of these off-training-manifold perturbations. This is an improvement from 11\%.  As performance depends on how much the end of an imagined plan moves when a latent action is changed, we would thus expect the residual predictor to help most where more of the task lies on the plateau, which is at far goals.
+
+\noindent\begin{minipage}{\columnwidth}
+\vspace{1pt}
+\centering\includegraphics[width=0.66\linewidth]{figures/fig_interaction.pdf}
+\vspace{0.2em}
+\captionof{figure}{\textbf{VTL and the residual predictor, combined, perform better than individually, particularly at far goals.} VTLR is a significant improvement upon VTL and plain H-JEPA, especially at far goals.}\label{fig:inter}
+\vspace{1pt}
+\end{minipage}
+
+At the normal goals of AntMaze, the gain of VTLR is more than three times the gain of either change alone. At the far goals of AntMaze, neither VTL nor the residual predictor improves upon plain when used alone, although VTLR does. In FourRoom, at goals that are three doors away, the residual predictor helps when used alone, and VTLR solves nearly three times as many tasks. Like VTL, the residual predictor does not remove the plateau. I compute the curve of Fig.~\ref{fig:problem}a for the model with the residual predictor, and at every real distance its value is within 0.02 of that of plain. Both changes thus act on the search enacted by the H-JEPA model predictive control rather than on the distance itself. 
+
+\section{Comparison with using Specialized Distance Models }\label{sec:cmp}
+Finally, I compare VTLR against pairing plain H-JEPA with a second model that specifically learns distance. I use four such models from the literature: CRL \citep{eysenbach2022crl}, QRL \citep{wang2023qrl}, HILP \citep{park2024hilp} and T2G \citep{yu2026t2g}. Each model is a small head that I train on the frozen level-2 states of H-JEPA, with goals taken from the same offline trajectories, such that the world model itself is unchanged. QRL, for example, learns a quasimetric in which consecutive states are held one step apart while random pairs of states are pushed as far apart as possible. At planning time, its distance from the imagined end of a plan to the goal is added to the score of the planner. Each of them is trained with negative samples, and each must be evaluated by the planner for every candidate plan.
+
+In AntMaze, I find that the specialized distance models solve more tasks than VTLR (Fig.~\ref{fig:cmp}, top). At normal goals, QRL, T2G and HILP solve more tasks than VTLR, and at far goals the gap is larger. To see how much of this depends on the negative samples, I also train two distance heads on positive pairs only. These heads give a smaller gain than QRL (Fig.~\ref{fig:cmp}, top right).
+
+The specialized distance models are most useful when the goal lies beyond the length of the training trajectories. At goals that are seven cells away, plain and VTLR both solve few tasks, and QRL solves the most tasks (Fig.~\ref{fig:cmp}, bottom left). We also observe that in this case QRL helps less when it is added to VTLR than when it is added to plain.
+
+\noindent\begin{minipage}{\columnwidth}
+\vspace{1pt}
+\centering\includegraphics[width=0.72\linewidth]{figures/fig_env_bars_strip.pdf}
+\vspace{-0.2em}
+\captionof{figure}{\textbf{The advantage of QRL over VTLR (ours) is limited to navigation and Push-T, and the difference changes sign as the environments become closer to real robot data.} Top: tasks solved at normal goals. AntMaze and DROID use three training seeds, and the other environments use training seed 42. Bottom: tasks solved by VTLR minus plain with QRL (points). For DROID, the value is the end distance of plain with QRL minus that of VTLR, which is within the noise between seeds. I assigned the groups.}\label{fig:resemble}
+\vspace{1pt}
+\end{minipage}
+
+Outside of navigation, however, the advantage of the specialized distance model over VTLR is not maintained (Fig.~\ref{fig:resemble}, which groups the environments by their resemblance to real robot data). Plain H-JEPA with QRL solves more tasks than VTLR in AntMaze and in Push-T. VTLR solves more tasks in Cube and about the same in Scene, where neither method improves upon plain. We also observe VTLR becomes more useful than QRL as environments more closely resemble real robot data. While we posit this may be because certain formulations of learned distances may not generalize easily to noisy, realistic environments, our sample size of environments is small and so we do not state this as beyond being a pattern. We observe this trend continuing on real-robot data, where none of the specialized distance models improves upon plain H-JEPA. As DROID has no simulator, I measure the \emph{end distance}, which I define as the L1 distance between the sum of the planned actions and the sum of the recorded actions over all seven action dimensions (Fig.~\ref{fig:cmp}, bottom right). I choose this measure over the Fr\'echet distance because of its focus on distance. None of the four models lowers the end distance of plain, and VTLR has a lower mean than all of them. QRL does lower the end distance when it is added to VTLR. Whether negative samples are robust to real data, especially when combined with other methods aimed at producing generalizable capabilities, is thus an open question.
+
+\section{Related Work}
+\emph{Hierarchical latent world models.} The proposal of a hierarchical JEPA that plans at several levels of abstraction, and that is trained without contrastive samples, is due to \citet{lecun2022path}. LeWM \citep{maes2026lewm} shows that a single-level JEPA can be trained end-to-end from pixels with a latent prediction loss and the regularizer SIGReg. H-JEPA \citep{zhang2026hjepa} and HWM \citep{zhang2026hwm} extend this to several levels, where the upper level plans over latent actions that summarize segments of real actions. My work uses H-JEPA unchanged as its base, and it takes the stored set of latent actions from HWM. These works evaluate how many tasks are solved, whereas I study why the plans of the upper level end early.
+
+\emph{Learned distances for planning.} A second line of work replaces or supplements the latent goal distance with a model that is trained to measure distance. T2G \citep{yu2026t2g}, TEMPO \citep{moukheiber2026tempo} and TRM \citep{li2026trm} learn temporal metrics for latent world models, and QCG \citep{he2026qcg} applies a directed distance to a single-level JEPA. These build upon distances from goal-conditioned reinforcement learning, namely contrastive RL \citep{eysenbach2022crl}, quasimetric RL \citep{wang2023qrl} and Hilbert representations \citep{park2024hilp}. All of them add a second model, and most are trained with negative samples. I use them as baselines, and I ask how much of their benefit can be obtained from the training of the world model alone.
+
+\section{Contributions and Takeaways}
+\begin{enumerate}
+\item In navigation environments, the latent goal distance plateaus, and the plans of plain H-JEPA end far from the goal. I contribute a measure of where this occurs (the distance left by the first plan).
+\item I contribute VTL, which is an auxiliary loss, paired with a variable-length training regime, for the upper level of a hierarchical WM. VTL reduces the problem by training the world model alone, without a second model or negative samples, and using a residual predictor strengthens it at far goals.
+\item I contribute two causal tests of the mechanism.
+\item I contribute, to my knowledge, the first use of learned distances as the cost of a hierarchical JEPA planner. H-JEPA with QRL performs exceedingly well at most of our evaluations. In navigation, every method that solves more tasks than VTLR uses a learned distance model at planning time, and it is necessary for goals beyond the length of the training trajectories. However, as the environments become closer to real robot data, VTLR closes the gap to QRL and surpasses its performance.
+\end{enumerate}
+\noindent Claude Code was used as an aid, such as for coding and drafting.
+
+{\bibliographystyle{abbrvnat}\bibliography{references}}
+\end{document}

@@ -1,0 +1,4 @@
+/scratch/js16012/hjepa_home/distheads_sp/l2o_fact_uni_resid /scratch/js16012/hjepa_home/l3cache/t2g_l2o_fact_uni_resid_l2z_train.pt /scratch/js16012/hjepa_home/l3cache/t2g_l2o_fact_uni_resid_l2z_val.pt sp_exp_q50 exp l2
+/scratch/js16012/hjepa_home/distheads_sp/l2o_fact_uni_resid /scratch/js16012/hjepa_home/l3cache/t2g_l2o_fact_uni_resid_l2z_train.pt /scratch/js16012/hjepa_home/l3cache/t2g_l2o_fact_uni_resid_l2z_val.pt podexp exp none
+/scratch/js16012/hjepa_home/distheads_sp/l2o_rand_uni /scratch/js16012/hjepa_home/l3cache/llqrl_l2o_rand_uni_l2z_train.pt /scratch/js16012/hjepa_home/l3cache/llqrl_l2o_rand_uni_l2z_val.pt sp_exp_q50 exp l2
+/scratch/js16012/hjepa_home/distheads_sp/l2o_rand_uni /scratch/js16012/hjepa_home/l3cache/llqrl_l2o_rand_uni_l2z_train.pt /scratch/js16012/hjepa_home/l3cache/llqrl_l2o_rand_uni_l2z_val.pt podexp exp none

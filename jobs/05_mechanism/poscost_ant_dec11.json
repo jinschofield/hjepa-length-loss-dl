@@ -1,0 +1,6 @@
+{"env":"ant","config":"ant_l2_seg (expert_grid_d3_n50, budget 350)","poscost_w":1,
+ "seeds":{"42":{"plain":[50,38,38],"poscost":[88,92,82],"length_loss":[48,52,54]},
+          "43":{"plain":[44,48,38],"poscost":[86,80,72],"length_loss":[68,76,74],"jobs":[26265378]},
+          "44":{"plain":[22,20,18],"poscost":[90,80,80],"length_loss":[68,78,60],"jobs":[26265379]}},
+ "gap_closed":{"43":1.22,"44":1.30},"gain_points":{"43":36.0,"44":63.3},
+ "verdict":"SUPPORTED at both seeds (pre-registered: gap closed >= 0.5 and gain >= +15 at each seed)"}

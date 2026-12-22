@@ -1,0 +1,1233 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{graphicx,xcolor,amsmath,amssymb,url,booktabs,longtable,array,float}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage[font=small,skip=4pt]{caption}
+\usepackage[compact]{titlesec}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\bibsep}{1pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\parskip}{3pt plus 1pt}
+\setlength{\parindent}{0pt}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{4pt}
+\newcommand{\pend}{\emph{pending}}
+\newcommand{\ci}[2]{[$#1$,\,$#2$]}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\title{\vspace{-1.6em}\Large Supplementary Material\\[2pt]\large Going the Distance: Remedying Near-Sightedness in World Models}
+\author{Jin Schofield \\ \small DS-GA 1008, doctoral track \quad \small Code: \url{https://github.com/jinschofield/hjepa-length-loss-dl}}
+\date{\vspace{-2.0em}}
+\begin{document}
+\maketitle
+
+The aim of this document is to hold every detail that the four-page summary leaves out for length. It has the following sections: (A) per-seed results and interval methods, (B) material removed from the summary, (C) additional figures, (D) predictions and verdicts, (E) negative results, (F) the learned-distance comparison, and (G) reproducibility. I cite the summary by section number.
+
+\textbf{Names.} I use the names of the summary. \emph{Plain} is H-JEPA with a fixed segment length of 2. The \emph{length loss} is the upper level trained on segments of one to three blocks, with the length head and the length input. \emph{No loss} is the control with varied lengths and head weight 0. The \emph{residual} is the residual predictor of my CV project. The \emph{combination} is the length loss with the residual (Table~1 of the summary labels it ``Both''). A \emph{training seed} names one trained model (42, 43 or 44). A \emph{planner seed} names one evaluation of that model (42, 43 or 44).
+
+\textbf{Conventions.} The metric is tasks solved (\%) on a set of 50 tasks, unless a table states otherwise. A higher value shows better planning. Three values written ``$a$ / $b$ / $c$'' are planner seeds 42 / 43 / 44, and the value in parentheses after them is their mean. A cell marked \pend{} has no complete result file; the text states what the cell waits on. All values are read on 18 and 19 December 2026.
+
+\appendix
+
+\section{Per-Seed Results and Interval Methods}
+The aim of this section is to give the numbers behind each headline result of the summary, for every training seed and planner seed, and to state how each interval is computed.
+
+\subsection{Interval Methods}
+I use the following four intervals. All are 95\% intervals.
+\begin{enumerate}
+\item \emph{Hierarchical bootstrap} (three training seeds). The three training seeds are resampled with replacement, and then the 50 tasks are resampled within each drawn seed. A task's value is its mean over the three planner seeds. In the \emph{paired} form, both arms share the seed draws and the task draws. In the \emph{unpaired} form, each arm has its own draws. I use 10{,}000 draws and the percentile interval.
+\item \emph{Paired task bootstrap} (one training seed). The per-task difference between two arms (mean over three planner seeds) is resampled over the 50 tasks, with 10{,}000 draws and the percentile interval.
+\item \emph{$t$-interval over per-seed gains} (three training seeds). The three per-seed gains are treated as the sample, with $t = 4.303$ at two degrees of freedom.
+\item \emph{Paired $t$-interval over training seeds} (DROID). The per-seed difference in end distance is treated as the sample, with the same $t$.
+\end{enumerate}
+Note that the percentile bootstrap undercovers with three training seeds or 50 tasks, although it is the interval that the summary reports. The $t$-interval is the conservative reading. The summary reports the paired form of the hierarchical bootstrap, as printed by the script \texttt{report/scripts/make\_appendix\_figures.py} with a fixed random seed. Table~\ref{tab:intervals} gives every form.
+
+\subsection{Headline Results: Tasks Solved}
+The following table gives the nine evaluations behind each bar of Figure~3a of the summary, and the no-loss control. The length loss is above plain at every training seed in AntMaze and FourRoom. In Push-T it is below plain at training seed 44, and in Cube most of the gain is from training seed 44.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Tasks Solved per Training Seed and Planner Seed. Each cell gives planner seeds 42 / 43 / 44 and their mean. The last column is the mean over all evaluations in the row. Scene has one training seed; its residual row is read from a status table.}
+\label{tab:headline}
+\begin{tabular}{llcccc}
+\toprule
+Environment & Arm & Training seed 42 & Training seed 43 & Training seed 44 & Mean\\
+\midrule
+AntMaze & Plain & 50 / 38 / 38 (42.0) & 44 / 48 / 38 (43.3) & 22 / 20 / 18 (20.0) & 35.1\\
+ & Length loss & 48 / 52 / 54 (51.3) & 68 / 76 / 74 (72.7) & 68 / 78 / 60 (68.7) & 64.2\\
+ & No loss & 52 / 42 / 42 (45.3) & 40 / 48 / 38 (42.0) & 40 / 46 / 44 (43.3) & 43.6\\
+\midrule
+FourRoom & Plain & 64 / 68 / 70 (67.3) & 76 / 74 / 76 (75.3) & 66 / 62 / 74 (67.3) & 70.0\\
+ & Length loss & 98 / 98 / 98 (98.0) & 84 / 86 / 86 (85.3) & 84 / 84 / 80 (82.7) & 88.7\\
+ & No loss & not evaluated & 64 / 58 / 68 (63.3) & 64 / 58 / 62 (61.3) & 62.3\\
+\midrule
+Cube & Plain & 40 / 48 / 46 (44.7) & 50 / 42 / 42 (44.7) & 42 / 34 / 44 (40.0) & 43.1\\
+ & Length loss & 50 / 52 / 40 (47.3) & 40 / 56 / 46 (47.3) & 50 / 50 / 64 (54.7) & 49.8\\
+ & No loss & 48 / 46 / 50 (48.0) & not run & not run & 48.0\\
+\midrule
+Push-T & Plain & 44 / 32 / 36 (37.3) & 44 / 34 / 36 (38.0) & 44 / 46 / 38 (42.7) & 39.3\\
+ & Length loss & 36 / 46 / 36 (39.3) & 44 / 36 / 36 (38.7) & 40 / 32 / 28 (33.3) & 37.1\\
+ & No loss & 44 / 40 / 38 (40.7) & not run & not run & 40.7\\
+\midrule
+Scene & Plain & 48 / 52 / 48 (49.3) & -- & -- & 49.3\\
+ & Length loss & 36 / 42 / 44 (40.7) & -- & -- & 40.7\\
+ & Residual & 36 / 42 / 48 (42.0) & -- & -- & 42.0\\
+ & Combination & 38 / 46 / 56 (46.7) & -- & -- & 46.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The following table gives each gain with every interval as defined earlier. The conclusion of the summary does not depend on the interval form: the bootstrap intervals exclude 0 in AntMaze and FourRoom and include 0 in Cube and Push-T, and every $t$-interval includes 0.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Gains over Three Training Seeds. Gain in points of tasks solved. ``Per-seed gains'': training seeds 42 / 43 / 44. ``Paired'' and ``Unpaired'': hierarchical bootstrap; the summary reports the paired form. ``Earlier draft'': the interval that the draft of 13 December carried, from an earlier run of the bootstrap. ``$t$'': $t$-interval over the three per-seed gains.}
+\label{tab:intervals}
+\setlength{\tabcolsep}{3pt}\begin{tabular}{L{3.9cm}cccccc}
+\toprule
+Comparison & Gain & Per-seed gains & Earlier draft & Paired & Unpaired & $t$\\
+\midrule
+AntMaze, length loss $-$ plain & $+29.1$ & $+9.3$ / $+29.3$ / $+48.7$ & \ci{+8.7}{+49.8} & \ci{+9.8}{+48.4} & \ci{+11.3}{+46.7} & \ci{-19.7}{+78.0}\\
+FourRoom, length loss $-$ plain & $+18.7$ & $+30.7$ / $+10.0$ / $+15.3$ & \ci{+6.7}{+32.7} & \ci{+8.0}{+30.9} & \ci{+7.6}{+30.0} & \ci{-8.0}{+45.3}\\
+Cube, length loss $-$ plain & $+6.7$ & $+2.7$ / $+2.7$ / $+14.7$ & \ci{-3.6}{+17.8} & \ci{-1.8}{+16.0} & \ci{-1.8}{+15.3} & \ci{-10.5}{+23.9}\\
+Push-T, length loss $-$ plain & $-2.2$ & $+2.0$ / $+0.7$ / $-9.3$ & \ci{-12.0}{+7.6} & \ci{-10.7}{+5.6} & \ci{-11.8}{+7.6} & \ci{-17.6}{+13.2}\\
+AntMaze, no loss $-$ plain & $+8.4$ & $+3.3$ / $-1.3$ / $+23.3$ & -- & \ci{-3.1}{+22.7} & \ci{-5.3}{+24.0} & \ci{-24.1}{+41.0}\\
+AntMaze, length loss + QRL $-$ plain + QRL & $-3.8$ & $-6.7$ / $+5.3$ / $-10.0$ & -- & \ci{-12.4}{+5.3} & \ci{-11.8}{+4.2} & \ci{-23.8}{+16.3}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note that the no-loss gain in AntMaze ($+8.4$ points, 43.56 against 35.11) comes from training seed 44 alone. The FourRoom no-loss control is below plain at both training seeds that are evaluated (63.3 against 75.3, and 61.3 against 67.3). The Cube and Push-T no-loss controls exist at training seed 42 only.
+
+\subsection{Comparisons at One Training Seed}
+The following table gives every comparison that rests on one training seed (42), with the paired task bootstrap as defined earlier. These comparisons are the source of each ``within seed noise'' statement in the summary. Further training seeds are needed before any of them is read as a general result.
+
+\begin{longtable}{L{8.3cm}ccc}
+\caption{Paired Comparisons at Training Seed 42. Difference in points of tasks solved, first arm minus second arm, with the 95\% paired task bootstrap interval. ``Excl. 0'' marks an interval that excludes 0.}\label{tab:paired}\\
+\toprule
+Comparison (first $-$ second) & Difference & Interval & Excl. 0\\
+\midrule
+\endfirsthead
+\toprule
+Comparison (first $-$ second) & Difference & Interval & Excl. 0\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{l}{\emph{Length loss and its controls}}\\
+Scene: length loss $-$ plain & $-8.7$ & \ci{-16.7}{-1.3} & yes\\
+AntMaze, training seed 44: length loss $-$ length loss without the length input & $+11.3$ & \ci{-0.7}{+23.3} & no\\
+AntMaze, training seed 42: length loss $-$ length loss without the length input & $-8.0$ & \ci{-19.3}{+3.3} & no\\
+FourRoom: end-to-end length loss $-$ its frozen twin & $+4.0$ & \ci{0.0}{+8.7} & no\\
+\multicolumn{4}{l}{\emph{Push-T}}\\
+Goals 100 steps ahead: length loss $-$ plain & $-6.7$ & \ci{-18.0}{+4.0} & no\\
+Goals 125 steps ahead: length loss $-$ plain & $-2.0$ & \ci{-10.0}{+6.0} & no\\
+Goals 150 steps ahead: length loss $-$ plain & $+4.7$ & \ci{-4.7}{+14.0} & no\\
+Goals 200 steps ahead: length loss $-$ plain & $+13.3$ & \ci{+3.3}{+22.7} & yes\\
+Plain + block-pose cost $-$ plain & $+11.3$ & \ci{+2.7}{+20.7} & yes\\
+Plain + cost on block and pusher $-$ plain & $+8.7$ & \ci{-0.7}{+18.7} & no\\
+Length loss + block-pose cost $-$ length loss & $+0.7$ & \ci{-10.0}{+10.7} & no\\
+Length loss + block-pose cost $-$ plain + block-pose cost & $-8.7$ & \ci{-21.3}{+4.0} & no\\
+Plain + QRL $-$ plain & $+10.7$ & \ci{+1.3}{+20.7} & yes\\
+\multicolumn{4}{l}{\emph{Learned distances}}\\
+AntMaze: plain + T2G $-$ plain & $+36.0$ & \ci{+24.7}{+47.3} & yes\\
+FourRoom: plain + T2G $-$ plain & $+32.7$ & \ci{+22.7}{+43.3} & yes\\
+Cube: plain + QRL $-$ plain & $+3.3$ & \ci{-6.0}{+12.7} & no\\
+AntMaze: combination $-$ plain + T2G & $-5.3$ & \ci{-14.0}{+3.3} & no\\
+Push-T: combination $-$ plain + T2G & $-5.3$ & \ci{-16.0}{+5.3} & no\\
+Cube: combination $-$ plain + T2G & $+19.3$ & \ci{+9.3}{+29.3} & yes\\
+AntMaze: combination + QRL $-$ combination & $+4.7$ & \ci{-4.0}{+12.7} & no\\
+AntMaze, five cells: combination + QRL $-$ combination & $+28.0$ & \ci{+16.7}{+39.3} & yes\\
+AntMaze, five cells: plain + T2G $-$ combination + T2G & $+9.3$ & \ci{-3.3}{+22.0} & no\\
+AntMaze: plain + QRL at 10\% of episodes $-$ at 100\% & $-2.7$ & \ci{-10.0}{+5.3} & no\\
+AntMaze, five cells: plain + QRL at 10\% of episodes $-$ at 100\% & $-2.0$ & \ci{-11.3}{+7.3} & no\\
+AntMaze, five cells, 10\% of episodes: combination + QRL $-$ plain + QRL & $-5.3$ & \ci{-18.0}{+7.3} & no\\
+\multicolumn{4}{l}{\emph{FourRoom, goals three doors away}}\\
+Combination + QRL (added) $-$ combination & $-5.3$ & \ci{-20.7}{+10.0} & no\\
+Combination + QRL (replace) $-$ combination + QRL (added) & $+37.3$ & \ci{+27.3}{+48.0} & yes\\
+Combination + T2G (replace) $-$ combination & $+31.3$ & \ci{+22.0}{+41.3} & yes\\
+Combination + T2G (replace) $-$ combination + QRL (replace) & $-0.7$ & \ci{-2.0}{0.0} & no\\
+Combination + QRL (replace) $-$ plain + QRL (replace) & $+12.7$ & \ci{+5.3}{+22.0} & yes\\
+Combination + T2G (replace) $-$ plain + T2G (replace) & $+60.0$ & \ci{+47.3}{+72.0} & yes\\
+Plain + T2G (replace) $-$ plain + QRL (replace) & $-48.0$ & \ci{-60.7}{-35.3} & yes\\
+Combination $-$ plain + QRL (replace) & $-19.3$ & \ci{-32.7}{-6.0} & yes\\
+Plain + QRL (replace) $-$ plain + QRL (added, Cloud Bursting) & $+42.0$ & \ci{+30.0}{+54.0} & yes\\
+Training seed 43: combination + T2G (replace) $-$ plain + T2G (replace) & $+34.0$ & \ci{+22.0}{+46.7} & yes\\
+Training seed 44: combination + T2G (replace) $-$ combination (Cloud Bursting) & $+28.7$ & \ci{+18.0}{+40.0} & yes\\
+Training seed 43: plain + T2G (replace) $-$ plain (Cloud Bursting) & $+64.7$ & \ci{+52.0}{+76.7} & yes\\
+\multicolumn{4}{l}{\emph{Single-level models (one training seed)}}\\
+AntMaze: variable lengths $-$ fixed 5 & $+12.7$ & \ci{+4.0}{+21.3} & yes\\
+Push-T: variable lengths $-$ fixed 5 & $-3.3$ & \ci{-13.3}{+6.7} & no\\
+FourRoom: variable lengths $-$ ordinary LeWM & $-3.3$ & \ci{-9.3}{+3.3} & no\\
+\end{longtable}
+
+\subsection{Causal Tests}\label{sec:causal}
+The following two lists give the per-seed values behind Figure~3b of the summary.
+
+\textbf{Position read-out on plain.} The read-out is a probe from the level-2 state to the agent's position, fitted on training episodes (validation $R^2$ 0.998). It is privileged, meaning it uses position labels that the planner does not otherwise see.
+\begin{itemize}
+\item AntMaze, plain: 42.0 / 43.3 / 20.0 at training seeds 42 / 43 / 44.
+\item AntMaze, plain + read-out: 88 / 92 / 82 (87.3), 86 / 80 / 72 (79.3) and 90 / 80 / 80 (83.3). The mean is 83.3.
+\item AntMaze, length loss: 51.3 / 72.7 / 68.7. The read-out thus closes 1.22 and 1.30 of the gap between plain and the length loss at training seeds 43 and 44.
+\item A second run of plain + read-out at training seed 42, on Cloud Bursting, gives 90 / 78 / 76 (81.3). The summary uses the Torch run (87.3).
+\item FourRoom (CPU runs, planner seed 42 only): plain 66 / 72 / 60 at training seeds 42 / 43 / 44, and plain + read-out 100 / 100 / 100. The length loss gives 100 / 86 / 88 (91.3) on the same runs.
+\end{itemize}
+Note that FourRoom judges success on position, which is the quantity that the read-out targets. The FourRoom result is thus a weaker test than the AntMaze result.
+
+\textbf{Stored set restricted to length-2 codes.} The length-loss model plans with a stored set that holds only its own length-2 latent actions (planner seed 42).
+\begin{itemize}
+\item FourRoom, training seeds 42 / 43 / 44: unchanged 100 / 86 / 88 (91.3); restricted 84 / 58 / 70 (70.7). Plain on the same runs solves 66 / 72 / 60 (66.0).
+\item AntMaze, training seed 43: 68 $\to$ 14. Training seed 44: 68 $\to$ 12.
+\item AntMaze, training seed 42: \pend. The run has 47 of 50 tasks, with 4 solved (8.5\%), against 48\% for the unchanged model at this planner seed. It waits on the last three tasks of a CPU job.
+\end{itemize}
+
+\textbf{Where the Problem Exists: Per-Step Check (moved from the summary, 21 Dec).} Text as it stood in the summary: ``I also measure the real distance left after each imagined step of the final plan of plain, read with linear probes (Push-T: three training seeds). In Push-T, the last two imagined steps cover 37--84\% of each part of the task (block, angle, pusher), because a real move at the 90th percentile covers a third or more of a task. In the mazes, they cover 9--15\%. Note that this account was formed after the data were observed.''
+
+\textbf{What VTL Teaches the Model: Follow-up Tests.} The summary reports that a linear probe reads the duration of a move from the start state and the latent action (accuracy 0.997 to 0.999 with the length loss, 0.33 to 0.47 without it). Two follow-up tests ask whether this knowledge causes the gain. Sources: \texttt{/scratch/js16012/tmp/bypass/reldist/duration\_results.md} (D2, D3a) and \texttt{results\_ts43\_44.md}; models without the loss are the no-loss control (no FourRoom model at training seed 42). Text moved from the summary (21 Dec): ``Two follow-up tests did not show that the knowledge of the duration causes the gain (see the appendix). They measure the one-step prediction error of the upper level, and the size of the predicted move for latent actions that came from segments of different durations.''
+\begin{itemize}
+\item \emph{One-step error of the upper level} with the true duration as input (sum of squared errors divided by the sum of squared true moves, mean over durations 1 to 3; lower is better). With the loss: 0.123 / 0.130 / 0.142 in AntMaze (training seeds 42 / 43 / 44) and 0.033 / 0.061 in FourRoom (43 / 44). Without the loss: 0.110 / 0.111 / 0.101 and 0.019 / 0.018. The error is higher with the loss in every case, by 11\% to 233\%.
+\item \emph{Size of the imagined move} with the length input held at 2: the mean move for latent actions from segments of duration 3, divided by that for duration 1. With the loss: 0.813 / 0.850 / 0.895 in AntMaze and 1.076 / 0.971 in FourRoom. Without the loss: 0.949 / 0.950 / 1.023 and 0.995 / 0.999. In AntMaze, a latent action from a longer segment gives a smaller imagined move with the loss, not a larger one.
+\end{itemize}
+
+\textbf{DROID ranking in the open question of the summary.} The rank correlation between a head's distance and the true number of steps to the goal is 0.13 for QRL and 0.31 for the raw latent distance, for goals 33 to 128 steps away, in the 384-dimensional latent, as the mean of three head seeds (source: \texttt{droid16/t2\_table.md}). This is a ranking result and not a planning result.
+
+\subsection{Far Goals}
+The following table gives the far-goal cells behind Section~5 of the summary, with the training seeds that the summary leaves out. The combination is the only arm without a learned distance that solves most far goals in FourRoom, and no arm without a learned distance solves goals at six cells or more in AntMaze.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Far Goals per Training Seed. Each cell gives planner seeds 42 / 43 / 44 and their mean. ``--'': not run. FourRoom rows at training seed 42 are CPU runs; the AntMaze six- and nine-cell rows are Cloud Bursting runs.}
+\label{tab:far}
+\begin{tabular}{llccc}
+\toprule
+Task set & Arm & Training seed 42 & Training seed 43 & Training seed 44\\
+\midrule
+FourRoom, three doors & Plain & 2 / 2 / 0 (1.3) & 2 / 2 / 0 (1.3) & 0 / 0 / 0 (0.0)\\
+ & Length loss & 0 / 2 / 0 (0.7) & 0 / 0 / 4 (1.3) & 2 / 0 / 0 (0.7)\\
+ & Residual & 22 / 28 / 22 (24.0) & 28 / 28 / 34 (30.0) & 24 / 28 / 24 (25.3)\\
+ & Combination & 74 / 60 / 70 (68.0) & \pend & 68 / 70 / 74 (70.7)\\
+ & Flat planner on level 1 & 0 / 0 / 0 (0.0) & -- & --\\
+\midrule
+AntMaze, five cells & Plain & 8 / 10 / 8 (8.7) & -- & --\\
+ & Length loss & 8 / 2 / 4 (4.7) & -- & --\\
+ & Residual & 6 / 4 / 6 (5.3) & -- & --\\
+ & Combination & 32 / 30 / 24 (28.7) & -- & --\\
+AntMaze, six cells & Plain & 2 / 6 / 6 (4.7) & -- & --\\
+ & Combination & 8 / 2 / 8 (6.0) & -- & --\\
+ & Flat planner on level 1 & 0 / 0 / 0 (0.0) & -- & --\\
+AntMaze, seven cells & Plain & 2 / 4 / 8 (4.7) & -- & --\\
+ & Length loss & 0 / 0 / 0 (0.0) & -- & --\\
+ & Residual & 0 / 0 / 0 (0.0) & -- & --\\
+ & Combination & 4 / 4 / 8 (5.3) & -- & --\\
+AntMaze, nine cells & Plain & 0 / 0 / 0 (0.0) & -- & --\\
+ & Combination & 0 / 2 / 2 (1.3) & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The following details complete the table.
+\begin{itemize}
+\item The combination at FourRoom's far goals, training seed 43, is \pend. It waits on an evaluation job of the follow-up of 17 December. Appendix~\ref{sec:dist} gives the T2G cells at training seeds 43 and 44.
+\item A second run of plain at seven cells, on Cloud Bursting, gives 4 / 0 / 4 (2.7).
+\item At AntMaze's normal goals, the residual solves 46 / 52 / 56 (51.3) and the combination solves 80 / 66 / 72 (72.7) at training seed 42. The combination solves 65.3 and 71.3 at training seeds 43 and 44.
+\item The six-cell and seven-cell task sets come from different generators, meaning a value at seven cells may exceed the value at six cells.
+\item FourRoom, goals one door away: plain 88 / 80 (84) and the combination 50 / 74 (62) at planner seeds 42 and 43. A flat planner on level 1 solves 98\% at planner seed 42. The length loss alone is not run at one door.
+\end{itemize}
+
+\subsection{Push-T: Goal Distance and Pose Cost}
+The following table gives the per-seed values behind Figure~3d of the summary (training seed 42). The tasks at 100 steps and more come from long training episodes.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Push-T by Goal Distance. Planner seeds 42 / 43 / 44 and their mean, training seed 42. The difference and its interval are in Table~\ref{tab:paired}.}
+\label{tab:pushtfar}
+\begin{tabular}{lccccc}
+\toprule
+Arm & 75 steps (standard) & 100 steps & 125 steps & 150 steps & 200 steps\\
+\midrule
+Plain & 44 / 32 / 36 (37.3) & 42 / 40 / 50 (44.0) & 40 / 36 / 42 (39.3) & 24 / 38 / 38 (33.3) & 26 / 18 / 16 (20.0)\\
+Length loss & 36 / 46 / 36 (39.3) & 36 / 38 / 38 (37.3) & 38 / 36 / 38 (37.3) & 44 / 46 / 24 (38.0) & 30 / 44 / 26 (33.3)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The privileged pose cost of Section~5 of the summary has the following three cells (training seed 42): (1) plain with a cost on the block's position and angle, 50 / 48 / 48 (48.7), (2) plain with a cost on the block and the pusher, 42 / 48 / 48 (46.0), and (3) the length loss with the block-pose cost, 46 / 32 / 42 (40.0). The read-outs behind this cost are weaker than the maze read-out (validation $R^2$ from 0.82 to 0.96, against 0.998), so a null in cells (2) and (3) could come from the read-out.
+
+\subsection{Single-Level Models}\label{sec:single}
+The following list gives the per-seed values behind Figure~2a and the single-level paragraph of Section~6 of the summary. The single-level models use their own recipe (4 epochs at batch 64; AntMaze 1 epoch), so this is a comparison in my harness rather than a matched ablation.
+\begin{itemize}
+\item LeWM with the flat gradient planner, AntMaze (one training seed): 22 / 30 / 16 (22.7). An earlier run on Torch gives 18 / 10 / 14 (14.0).
+\item FourRoom, training seeds 42 / 43 / 44: 10 / 18 / 16 (14.7), 24 / 14 / 14 (17.3) and 8 / 14 / 8 (10.0). The mean is 14.0.
+\item Cube, training seeds 42 / 43 / 44: 18 / 20 / 26 (21.3), 38 / 34 / 34 (35.3) and 32 / 34 / 24 (30.0). The mean is 28.9.
+\item Push-T (one training seed): 46 / 32 / 44 (40.7). Scene (one training seed): 48 / 48 / 40 (45.3).
+\item Two-level plain H-JEPA, for comparison: AntMaze 35.1, FourRoom 70.0, Cube 43.1, Push-T 39.3 and Scene 49.3.
+\item Variable-length single level, AntMaze: fixed blocks of 5 steps 22 / 18 / 22 (20.7); blocks of 5 / 10 / 15 steps with the length head 28 / 34 / 38 (33.3).
+\item Variable-length single level, Push-T: fixed 5, 32 / 22 / 34 (29.3); variable, 28 / 30 / 20 (26.0).
+\item Variable-length single level, FourRoom: ordinary LeWM 14.7; variable 10 / 10 / 14 (11.3). Note that this control is ordinary LeWM rather than a fixed-5 segmented model.
+\end{itemize}
+The blocks of 5 / 10 / 15 steps are sampled with probabilities 0.8 / 0.15 / 0.05, and the length-head weight is 0.1. A second schedule that favors short blocks (3 / 5 / 7 steps) gives 15.3\% in AntMaze ($-5.3$ \ci{-12.0}{+1.3} against fixed 5) and 38.7\% in Push-T ($+9.3$ \ci{-1.3}{+20.0}). I take these two values from the audit record of 17 December rather than from a new read of the files.
+
+\section{Material Removed from the Summary}
+The aim of this section is to restore every statement that was removed from the summary to keep it at four pages. The statements are grouped by the section of the summary that held them. The list of removals is the one recorded in \texttt{report/CLAIM\_AUDIT.md}. Where a removed statement has no result file that I could locate, I state so and do not restore the number.
+
+\subsection{Section 1 of the Summary: Flat Goal Distance}
+\textbf{The two questions.} Earlier versions state the aims of the project as a list. I aim to determine (1) whether variable-length training of the upper level helps the planner reach goals where the distance is flat, and (2) if it helps, the cause of the gain.
+
+\textbf{One level against two levels.} Earlier versions give the per-environment numbers behind Figure~2a in the text. A single-level LeWM with a flat gradient planner solves 14.0\% of FourRoom, 28.9\% of Cube and 22.7\% of AntMaze, and plain two-level H-JEPA solves 70.0\%, 43.1\% and 35.1\%. Push-T and Scene do not gain from the second level (40.7\% against 39.3\%, and 45.3\% against 49.3\%). Appendix~\ref{sec:single} gives the per-seed values.
+
+\textbf{Expert trips.} The removed panel (the old Figure~2a) plots the share of the planner's distance left against the share of the real distance left, $k$ macro-steps before the goal on expert trips. Figure~\ref{fig:expert} redraws it with all three recipes, and the following table gives its values. The three recipes differ by at most 0.012 in AntMaze and 0.032 in FourRoom, meaning the length loss does not change the distance.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Flat Distance on Expert Trips. Share of the planner's start-to-goal distance still left, $k$ macro-steps before the goal (mean over models). ``Real'': share of the real distance left. The $k=1$ values per training seed are in parentheses.}
+\label{tab:flat}
+\begin{tabular}{llcccc}
+\toprule
+Environment & Recipe (models) & $k=1$ & $k=2$ & $k=3$ & $k=4$\\
+\midrule
+AntMaze & Real & 0.206 & 0.393 & 0.557 & 0.733\\
+ & Plain (3) & 0.701 (0.710 / 0.703 / 0.690) & 0.977 & 1.017 & 0.999\\
+ & No loss (3) & 0.695 (0.698 / 0.693 / 0.694) & 0.973 & 1.012 & 0.998\\
+ & Length loss (3) & 0.689 (0.692 / 0.681 / 0.693) & 0.969 & 1.011 & 1.002\\
+\midrule
+FourRoom & Real & 0.160 & 0.314 & 0.466 & 0.616\\
+ & Plain (3) & 0.655 (0.651 / 0.662 / 0.650) & 0.967 & 0.970 & 0.951\\
+ & No loss (2) & 0.651 (0.653 / 0.649) & 0.964 & 0.964 & 0.948\\
+ & Length loss (3) & 0.622 (0.622 / 0.623 / 0.622) & 0.958 & 0.961 & 0.936\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Plans that stop short.} The summary gives the means of the following values.
+\begin{itemize}
+\item Offline search, share of first plans that land on the goal, training seeds 42 / 43 / 44. AntMaze: plain 0.38 / 0.42 / 0.38 and length loss 0.74 / 0.98 / 0.94. FourRoom: plain 0.42 / 0.48 / 0.40 and length loss 0.98 / 0.84 / 0.80.
+\item The no-loss control lands like plain: 0.36 in AntMaze (training seed 42) and 0.32 in FourRoom (training seed 43).
+\item With the position read-out added to the plain score, the offline search lands 0.90 / 0.90 / 0.88 in AntMaze and 1.00 in FourRoom.
+\item Real tasks, share of the way to the goal that the first plan leaves (median of 50 tasks, planner seed 42). Plain, training seed 42: AntMaze 83.3\%, FourRoom 76.5\%, Push-T 22.0\%, Cube 7.2\%. Length loss, training seeds 42 / 43 / 44: AntMaze 16.0 / 10.0 / 8.5\%, FourRoom 6.9 / 10.0 / 8.2\%, Push-T 26.5 / 25.5 / 25.0\%, Cube 6.2 / 6.8 / 5.7\%. A lower value shows a plan that reaches closer to the goal.
+\item Note that plain is logged at training seed 42 only, and that Scene has no log.
+\item The search stops after 30 to 35 gradient steps in the offline search (up to 41 in Push-T). In real AntMaze tasks, the median upper-level search runs 30 steps for plain and 31 for the length loss.
+\end{itemize}
+
+\subsection{Section 2 of the Summary: Experimental Set-up}
+\textbf{Caption of Figure 1.} The removed sentences are ``Level 1 encodes frames into states and steps them with real actions.'' and ``the planner searches $u$ by gradient descent''.
+
+\textbf{Frozen level 1 against joint training.} The summary states that joint training is worse in all eight matched cells at training seed 42. The following table gives the eight cells. The removed example is the AntMaze uniform schedule (51.3\% frozen against 38.0\% joint).
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Frozen and Joint Training of the Two Levels. Tasks solved (\%), mean over three planner seeds, training seed 42. The four columns are length schedules of the upper level. The joint AntMaze cell with fixed lengths is evaluated with the configuration \texttt{ant\_l2} rather than \texttt{ant\_l2\_seg}.}
+\label{tab:joint}
+\begin{tabular}{llcccc}
+\toprule
+Environment & Level 1 & Fixed 2 & Uniform 1--3 & Short-biased & Long-biased\\
+\midrule
+Push-T & Frozen & 37.3 & 39.3 & 38.7 & 44.7\\
+ & Joint & 24.7 & 8.0 & 26.0 & 4.7\\
+AntMaze & Frozen & 42.0 & 51.3 & 52.0 & 56.0\\
+ & Joint & 36.0 & 38.0 & 47.3 & 50.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note that the frozen level 1 has more training than the joint one, which confounds this comparison. Two controlled cells do not favor freezing.
+\begin{itemize}
+\item FourRoom, length loss on a plain lower level trained alone (training seed 42, Cloud Bursting): end-to-end training solves 98 / 100 / 100 (99.3) against 94 / 96 / 96 (95.3) for its frozen twin ($+4.0$ \ci{0.0}{+8.7}). An earlier version reads this cell as ``so freezing is not needed''. That reading rests on one cell at one training seed.
+\item DROID, one level 1 with a fresh level 2 (open-loop end distance over planner seeds 1 / 2 / 3; a lower value shows a better plan): joint 2.66 / 2.52 / 2.43 (2.54) and frozen 2.85 / 2.63 / 2.39 (2.62).
+\end{itemize}
+The first version also states that the joint Push-T models that failed have a higher level-1 validation loss (0.047--0.086 against 0.020--0.029). I could not locate the file behind these four values, so I do not restore them as a result.
+
+\textbf{Task sets and step budgets.} The following values are read from the stored evaluation configurations.
+\begin{itemize}
+\item AntMaze: 350 steps at normal goals, and 600 / 725 / 850 / 1100 steps at goals five / six / seven / nine cells away.
+\item FourRoom: goals 60 steps ahead with 210 steps at normal goals, and goals 92 steps ahead with 322 steps at three doors.
+\item Push-T: goals 75 steps ahead with 90 steps. Cube and Scene: goals 20 steps ahead with 30 steps.
+\item Planner: at most 90 gradient steps per search, with early stopping. AntMaze uses 200 upper-level candidates over a horizon of 9, and FourRoom uses 800 candidates over a horizon of 12.
+\end{itemize}
+The first version gives 98 steps for FourRoom goals one door away. I could not confirm this value from a configuration file.
+
+\subsection{Section 3 of the Summary: Tasks Solved}
+The per-seed table, every interval and the no-loss control are in Appendix A. The following result on the length input is removed from the summary and is shown in Figure~\ref{fig:tradeoff}b.
+
+\textbf{Length loss without the length input.} This arm keeps the length head and removes the length input of the predictor (AntMaze, normal goals, Cloud Bursting).
+\begin{itemize}
+\item Training seed 44: plain 20.0, no loss 43.3, length loss without the input 58 / 58 / 56 (57.3), length loss 68.7. The difference between the last two is $+11.3$ \ci{-0.7}{+23.3}.
+\item Training seed 42: length loss without the input 60 / 58 / 60 (59.3), length loss 51.3. The difference is $-8.0$ \ci{-19.3}{+3.3}.
+\item Training seed 43 is not run.
+\end{itemize}
+The two seeds disagree in sign and both intervals include 0, meaning these runs do not show that the length input is needed. At training seed 44, the head without the input is 14.0 points above the no-loss control.
+
+\subsection{Section 4 of the Summary: Mechanism}\label{sec:b4}
+\textbf{Removed sentence.} ``So the search starts wider and moves farther.'' The following tables give the measurements behind it.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Size of the Planner's Moves in the Offline Search. All values are shares of one real macro-step and are listed for training seeds 42 / 43 / 44. ``First move'': the first imagined move at the start of the search. ``Found move'': the same move when the search stops. ``Stored move'': the move produced by the mean of the stored set. The no-loss control has two models (training seeds 43 / 44).}
+\label{tab:moves}
+\begin{tabular}{llccc}
+\toprule
+Environment & Recipe & First move & Found move & Stored move\\
+\midrule
+AntMaze & Plain & 0.44 / 0.45 / 0.38 & 0.66 / 0.59 / 0.50 & 0.64 / 0.65 / 0.56\\
+ & No loss & 0.46 / 0.40 & 0.64 / 0.53 & 0.77 / 0.72\\
+ & Length loss & 0.79 / 0.89 / 0.94 & 0.97 / 1.28 / 1.35 & 0.93 / 0.88 / 0.95\\
+FourRoom & Plain & 0.83 / 0.92 / 0.86 & 0.95 / 1.02 / 0.99 & 0.23 / 0.18 / 0.13\\
+ & No loss & 0.82 / 0.84 & 0.91 / 0.92 & 0.15 / 0.17\\
+ & Length loss & 1.12 / 1.07 / 1.04 & 1.28 / 1.16 / 1.20 & 0.57 / 1.02 / 0.57\\
+Push-T & Plain & 0.51 / 0.48 / 0.53 & -- & 0.24 / 0.32 / 0.26\\
+ & Length loss & 0.52 / 0.60 / 0.64 & -- & 0.51 / 0.51 / 0.51\\
+Cube & Plain & 0.96 / 0.85 / 0.85 & -- & 0.62 / 0.45 / 0.42\\
+ & Length loss & 1.05 / 0.99 / 1.06 & -- & 0.81 / 0.87 / 0.87\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Spread of the Stored Set. ``Noise ratio'': start noise of the stored set over all lengths, divided by the noise of its length-2 codes alone. ``Box ratio'': the same ratio for the width of the clip box. Values are listed for training seeds 42 / 43 / 44 (FourRoom no loss: 43 / 44).}
+\label{tab:stored}
+\begin{tabular}{llcc}
+\toprule
+Environment & Recipe & Noise ratio & Box ratio\\
+\midrule
+AntMaze & Plain & 1.01 / 1.02 / 1.01 & --\\
+ & No loss & 0.98 / 0.98 / 1.00 & --\\
+ & Length loss & 2.01 / 4.05 / 3.80 (3.29) & 1.74 / 3.14 / 3.14 (2.7)\\
+FourRoom & Plain & 1.02 / 1.01 / 1.03 & --\\
+ & No loss & 1.02 / 1.02 & --\\
+ & Length loss & 2.27 / 1.56 / 1.57 (1.80) & 1.90 / 1.60 / 1.68 (1.7)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The following results complete the account of Section~4 of the summary.
+\begin{itemize}
+\item \emph{Push-T and Cube.} The first move also grows in Push-T (0.50 $\to$ 0.59) and in Cube (0.89 $\to$ 1.03), and the stored move grows in Push-T (0.27 $\to$ 0.51) and in Cube (0.50 $\to$ 0.85), although tasks solved do not rise there. In Cube, every offline first plan already lands on the goal for both recipes. The account by bigger moves is thus not sufficient alone; it needs plans that stop short.
+\item \emph{Capped moves.} In this offline search (whose landing criterion differs from the one of Section~1 of the summary), the length loss lands 0.42 / 0.24 / 0.30 in FourRoom and 0.40 / 0.74 / 0.84 in AntMaze, against 0.02 / 0.04 / 0.00 and 0.16 / 0.20 / 0.20 for plain. With every imagined step capped at one true length-2 step, the length loss lands 0.02 / 0.10 / 0.06 and 0.22 / 0.24 / 0.30 (plain, capped: 0.00 / 0.00 / 0.02 and 0.10 / 0.12 / 0.14). The bigger moves are thus necessary in the offline search.
+\item \emph{Slope of the score.} The relative size of the score's gradient in the offline search (field \texttt{grad\_rel}) is 0.12 / 0.10 / 0.13 for plain and 0.16 / 0.21 / 0.22 for the length loss in AntMaze, and 0.16 / 0.17 / 0.17 against 0.31 / 0.20 / 0.24 in FourRoom.
+\item \emph{Reach rate of the first waypoint} (share of waypoints that level 1 reaches; plain $\to$ length loss, with the paired difference). The rate is 0.309 $\to$ 0.296 in AntMaze ($-0.013$ \ci{-0.041}{+0.016}) and 0.907 $\to$ 0.922 in FourRoom ($+0.015$ \ci{-0.004}{+0.033}). It is 0.572 $\to$ 0.448 in Push-T ($-0.125$ \ci{-0.179}{-0.068}) and 0.627 $\to$ 0.627 in Cube ($0.000$ \ci{-0.10}{+0.10}). The waypoint is farther with the length loss in AntMaze (0.56 $\to$ 0.90 of a macro-step) and FourRoom (1.17 $\to$ 1.33).
+\item \emph{Predictor accuracy} (median relative error on real length-2 segments, plain against length loss). The values are 0.108 against 0.175 in FourRoom (ratio 1.62), 0.129 against 0.283 in Cube (2.19), 0.161 against 0.336 in Push-T (2.09), and 0.287 against 0.386 in AntMaze (1.34). A lower value shows a more accurate predictor. In the top quintile of latent-action norm the ratios are 2.05, 2.72, 1.62 and 1.13.
+\item \emph{Landscape of the score} (plain $\to$ length loss). The share of searches that end near the best end point (field \texttt{near\_best}) falls in FourRoom (0.26 $\to$ 0.135), AntMaze (0.12 $\to$ 0.06) and Cube (0.35 $\to$ 0.30), and is level in Push-T (0.062 $\to$ 0.073). The fidelity measure of the filed rule is higher with the length loss in FourRoom only (0.531 against 0.495, at 3 of 3 seeds). It is lower in Push-T (0.239 against 0.262), AntMaze (0.093 against 0.258) and Cube (0.497 against 0.575).
+\item \emph{Stored set moved between models.} The plain FourRoom model with the stored set of the length-loss model (mapped by a linear map with $R^2$ 0.91) solves 42\% against 66\% ($-24$ \ci{-44}{-2}, planner seed 42). The reverse swap gives 44\%, although the check of its map failed, so I do not interpret it.
+\end{itemize}
+
+\textbf{Parts of the stored set (FourRoom, task success).} The stored set gives the planner a start mean, a start noise and a clip box. The following table swaps single parts for those of the length-2 codes (planner seed 42, three training seeds). Tasks solved fall with the size of the first executed move, as Figure~\ref{fig:mechanism}d shows.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Parts of the Stored Set Replaced by Those of the Length-2 Codes. FourRoom, length-loss models, training seeds 42 / 43 / 44, planner seed 42. ``First move'': size of the first move of executed plans, in real moves. ``Way left'': share of the way left at the end of the plan.}
+\label{tab:parts}
+\begin{tabular}{lccc}
+\toprule
+Stored set & Tasks solved (\%) & First move & Way left\\
+\midrule
+Unchanged & 100 / 86 / 88 (91.3) & 1.31 & 0.06\\
+Box only replaced & 98 / 80 / 78 (85.3) & 1.28 & 0.07\\
+Start mean only replaced & 82 / 88 / 82 (84.0) & 1.21 & 0.12\\
+Whole set replaced & 84 / 58 / 70 (70.7) & 1.14 & 0.21\\
+Mean and box replaced & never run & -- & --\\
+Noise size only replaced & never run & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note that Figure~\ref{fig:mechanism}d plots the box-only point at 89.0\%, the mean of the two training seeds that were complete when the figure was drawn. With training seed 44 the mean is 85.3\%.
+
+\textbf{Accounts ruled out in the first version.} The first version of the summary lists the following accounts, each with a prediction filed first (Appendix~\ref{sec:pred}).
+\begin{itemize}
+\item \emph{A ``how far'' direction in the latent action.} The length head could force a direction-independent size into the latent action. The imagined move does not grow with the length class (ratio of length 3 to length 1 between 0.68 and 1.21, against a filed bar of 1.5), and a shift of the start along the length direction does not raise the landing share. The account fails.
+\item \emph{Size of the start noise alone.} With the start noise of the length-loss model reduced (variant C1 of the prediction file), the landing share stays within 0.10 of its base in both environments (AntMaze 0.66 $\to$ 0.57; FourRoom 0.24 $\to$ 0.33). The account fails.
+\item \emph{Which part matters, offline.} In AntMaze the clip box carries more of the loss in landing share (box replaced: $-0.20$; start mean replaced: $-0.09$; whole set: $-0.32$). In FourRoom the start mean carries it (start mean replaced: $-0.11$; box replaced: no loss; whole set: $-0.21$).
+\item \emph{Spread of candidate plans.} The best and the worst candidate plans differ more with the length loss than with plain at the start of the search (ratio 1.26 in AntMaze and 1.22 in FourRoom). Against the no-loss control the AntMaze ratio at the start is 1.11, below the filed bar of 1.15. The statement ``bigger moves make better plans detectable'' thus holds in FourRoom, and in AntMaze only when the search stops.
+\end{itemize}
+
+\subsection{Section 5 of the Summary: Failure Cases}
+\textbf{Position read-out (removed failure bullet).} ``It needs privileged positions. It shows the cause; it is not a method.''
+
+\textbf{Push-T, parts of the task (removed detail).} The planner's final plan is read with linear probes for the block's position, the block's angle and the pusher's position. The following values are for the plain model.
+\begin{itemize}
+\item Share of each part that the last two imagined steps cover, training seeds 42 / 43 / 44: block position 0.59 / 0.66 / 0.59, angle 0.49 / 0.50 / 0.37, pusher 0.73 / 0.84 / 0.59. The range is 37\% to 84\%. In the mazes the same share of the position is 14.9\% (AntMaze) and 9.1\% (FourRoom), at training seed 42.
+\item Share of each part left during the search (pusher / block position / angle), training seed 42: 0.48 / 0.69 / 0.64 at iteration 10, 0.40 / 0.47 / 0.59 at iteration 20, and 0.13 / 0.22 / 0.26 at the last iteration. Training seeds 43 and 44 agree within 0.11.
+\item Size of a task (medians): the pusher is 177 px from its goal, the block 75 px and the angle 89 degrees. A task starts 10.2 tolerances from its goal and spans 15 lower-level steps at the median.
+\item One upper-level step moves, at the mean, the pusher 80 px, the block 16 px and the angle 9.4 degrees. At the 90th percentile it moves 141 px, 51 px and 30 degrees. A task thus needs 2.2 (pusher), 4.7 (block) and 9.5 (angle) mean steps. The mazes need 9.9 (AntMaze) and 12.9 (FourRoom).
+\item Median error of the probes on task states: block 20--21 px, angle 8--9 degrees, pusher 26--31 px.
+\end{itemize}
+Note that the statement ``one large real move covers a third or more of a task'' holds for a step at the 90th percentile. At the mean step the angle needs as many moves as a maze task. Note also that no prediction is filed for this account; the account that was filed first (the pusher closes first and gives the other parts a slope) is undecided (Appendix~\ref{sec:pred}).
+
+\textbf{Push-T, intermediate goal distances.} At goals 100, 125 and 150 steps ahead, the difference between the length loss and plain is $-6.7$, $-2.0$ and $+4.7$ points, and every interval includes 0 (Table~\ref{tab:pushtfar}).
+
+\textbf{Composition (removed sentences).} ``The gain stops near the training horizon.'' and ``six cells from the Bursting run logs''. The six-cell values now come from result files on Cloud Bursting (Table~\ref{tab:far}). The first sentence is stated against OGBench's description of the stitch data, in which a trajectory spans at most four cells \citep{park2025ogbench}; I did not measure the span of the trajectories. Figure~\ref{fig:antdist} shows tasks solved against goal distance.
+
+\textbf{Near goals (removed sentence).} ``Bigger moves overshoot near the goal.'' This sentence is an interpretation. The measured result is that the combination solves 62\% against 84\% for plain at FourRoom goals one door away (two planner seeds, Figure~\ref{fig:tradeoff}a), and the length loss alone is not run there.
+
+\textbf{Far goals (removed sentence).} ``The residual keeps the gradient path that finds the bigger moves.'' The audit of 13 December finds no support for this sentence in the runs of this project. The evidence for the gradient path of the residual is in the report of my CV project, and I do not assert the sentence here.
+
+\textbf{Ranking of the learned distances.} The Spearman correlations against true steps in FourRoom are 0.17 (CRL), 0.61 (QRL) and 0.69 (HILP). I recomputed the QRL value (0.605); the CRL and HILP values are read from a status table.
+
+\subsection{Section 6 of the Summary: Comparison}\label{sec:b6}
+The learned-distance material that was removed (the list of the three heads, the AntMaze list, the cost of a head, a head atop the combination, and QRL at 10\% of the episodes) is in Appendix~\ref{sec:dist}. The remaining material is as follows.
+
+\textbf{The noise test (moved from the summary on 21 Dec).} With noise added artificially, QRL stayed robust. In AntMaze, I append 1152 dimensions of Gaussian noise to the input of each head (training seed 42, planner seeds 42 to 44). QRL then solves 66.0\% of the far goals, compared with 68.7\% without noise. The stitched head, whose pairs are found in the noisy input, falls from 61.3\% to 42.0\%.
+
+\textbf{Heads without negative samples (moved from the summary on 21 Dec).} At the far goals of AntMaze (training seed 42), on plain, these heads solve 54.0\%, 61.3\% and 68.7\% (one-episode head with the exponential loss, stitched head, QRL), and a one-episode head trained with a Huber loss solves 26.7\%. At six and seven cells, the heads without negative samples reach less on VTL + residual: 32.7\% and 18.7\% with the stitched head, and 31.3\% and 22.0\% with the exponential-loss head.
+
+\textbf{Numbers moved from the summary on 21 Dec (two-problem organization).}
+\begin{itemize}
+\item Section 1: in FourRoom, the shares at $k=1$ are 65--66\% of the goal distance and 16\% of the real distance.
+\item Section 4: Cube: 43.1 $\to$ 49.8\%, $+6.7$ [$-1.8$, $+16.0$]; Push-T: 39.3 $\to$ 37.1\%, $-2.2$ [$-10.7$, $+5.6$]. Neither is significant. The per-seed gains are $+9$, $+29$, $+49$ in AntMaze and $+31$, $+10$, $+15$ in FourRoom.
+\item Section 5: I scale the position read-out to equal the goal distance at the start of the search.
+\item Section 6: in AntMaze, one call of the upper-level search takes 2.90\,s with QRL and 3.54\,s with T2G, compared with 2.36\,s for plain and 1.40\,s for VTL (Table~\ref{tab:time}).
+\item Section 6: at the far goals of AntMaze (training seed 42), VTL + residual solves 54.0\% with the one-episode head, 44.7\% with the stitched head and 56.7\% with QRL.
+\item Section 6: without a head, plain and VTL + residual solve 4.7\% and 6.0\% at six cells, and 4.7\% and 5.3\% at seven cells.
+\item Section 6: in Cube, VTL + residual minus plain with T2G is $+19.3$ [$+9.3$, $+29.3$].
+\item Section 6: at normal goals in the mazes, VTL closes much of the gap between plain and the learned distances, with no second model.
+\end{itemize}
+
+\textbf{Far goals, VTL alone (moved from the summary on 21 Dec).} At far goals, VTL alone solves 4.7\% in AntMaze and 0.7\% in FourRoom (training seed 42).
+
+\textbf{Details moved from the summary in the writing pass of 21 Dec.}
+\begin{itemize}
+\item The released H-JEPA has neither the length input nor the length head. Each imagined level-2 state is a \emph{waypoint}, meaning a goal for level 1.
+\item In Scene (training seed 42), the change of VTL is $-8.7$ [$-16.7$, $-1.3$].
+\item The duration probe uses AntMaze training seeds 42 to 44 and FourRoom training seeds 43 and 44.
+\item CRL is contrastive reinforcement learning, QRL is quasimetric reinforcement learning (used without its transition model), and HILP is Hilbert representations. I re-implement T2G on the plain hierarchy (training seed 42). Reading the critic of CRL as a distance is my adaptation.
+\item Stitched pairs join states of two different episodes whose latent states lie within one median macro-step of each other. The one-episode head uses an exponential loss.
+\item Negative samples of each learned distance: goals of the same batch (CRL), random pairs (QRL), random goals (HILP) and, in T2G, a farther state of the same clip.
+\item T2G replaces the goal distance; the other three heads are added to it. In Cube, plain with T2G solves 44.7\%.
+\item H-JEPA names variable durations as future work \citep{zhang2026hjepa}.
+\item Future work should test the robustness of negative samples on more real data.
+\item The planner starts each candidate plan from the mean and spread of the stored set, and it clips every step to the 2--98\% range of the set (as in HWM). The length head is an MLP with one hidden layer.
+\item The residual predictor of VTLR predicts the change of the state rather than the entire next state.
+\item The goal distance of Push-T reaches a plateau as in the mazes. However, its plans reach the goal regardless.
+\item By the triangle inequality of the quasimetric of QRL, the distance between two states of different trajectories is bounded by the distances through the states between them.
+\item Destrade et al.\ \citep{destrade2025valueguided} and Progress-JEPA \citep{bai2026progressjepa} shape the JEPA latent space toward a value or a step count.
+\item I fixed the end distance as the DROID measure before the runs.
+\item An alternative to the learned distances is worth studying even where they perform well.
+\item On expert trajectories in AntMaze, 69--71\% of the goal distance is left one upper-level step before the goal, when 21\% of the real distance is left (three training seeds). The search of the plain planner stops after about thirty gradient steps.
+\item SIGReg is a regularizer that pushes the latent states toward an isotropic Gaussian distribution. The latent action of level 2 is the macro-action.
+\item On the Fr\'echet fidelity, QRL lowers plain from 39.5\% to 35.0\% and VTLR from 38.2\% to 36.0\%. QRL lowers the end distance of VTLR at all three training seeds.
+\item In AntMaze, QRL stayed robust when I added Gaussian noise to the input of each head, so the number of dimensions alone is unlikely to be the cause of the DROID result.
+\item The two causal tests are a working distance added to plain, and the long latent actions removed from VTL. The four learned distances are CRL, QRL, HILP and T2G. The plans of Fig.~2c of the summary are from task 25, training seed 42.
+\item A likely reason for the gain of QRL beyond the training trajectories, which I did not test, is that its quasimetric satisfies the triangle inequality by construction \citep{wang2023qrl}.
+\item T2G replaces the goal distance for a planner on a frozen LeWorldModel (LeWM), which is a single-level world model. OGBench is a benchmark for offline goal-conditioned learning.
+\item In AntMaze, one call of the upper-level search takes 2.90\,s with QRL and 3.54\,s with T2G, compared with 2.36\,s for plain and 1.40\,s for VTL.
+\item Singh \citep{singh2026objective} analyzes the plateau of the latent distance to far goals. T2G is Time-to-Goal and TRM is trajectory reachability models.
+\item On expert trajectories in AntMaze, 94\% or more of the goal distance is left two or more upper-level steps before the goal.
+\item The way left by the first plan can be used to diagnose the problem, which VTL can then reduce.
+\item In my CV project, the share of plans that reverse the direction of the previous plan falls from 24\% to 16\% with the residual predictor.
+\item I train two heads on positive pairs only (pairs within one episode, and stitched pairs across episodes). At far goals, they raise tasks solved by VTLR from 29\% to 54\% and 45\%. At seven cells, the heads without negative samples solve about 20\%.
+\item The stitch trajectories of OGBench span at most four cells \citep{park2025ogbench}, so a goal five or more cells away can only be reached by joining pieces of several trajectories \citep{ghugare2024stitching}.
+\item (Moved on 21 Dec to make room for the link between the residual predictor and the goal distance.) The appendix reports the Fr\'echet fidelity of the H-JEPA paper \citep{zhang2026hjepa}.
+\item (Moved on 21 Dec for the same reason.) One possible reason for the DROID result, which I did not test, is that the episodes of DROID rarely overlap. Only 2\% of its states have a state of another episode within one median macro-step, compared with nearly all states in AntMaze. The random pairs that QRL uses as negative samples thus compare unrelated scenes.
+\item The goal distance of the residual model (training seed 42) differs from that of plain by at most 0.013 of the plateau at every range of real distance, in AntMaze and in FourRoom (\texttt{results/diag/goaldist\_ant.json} and \texttt{goaldist\_fourroom.json}, arms \texttt{l2o\_fixed2} and \texttt{l2o\_fact\_fixed2\_resid}). The summary states this as ``at most 0.02''.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) In real tasks, the way left by the first plan of plain is 83\% in AntMaze and 77\% in FourRoom (Fig.~\ref{fig:problem}b).
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) In AntMaze, the share of tasks solved rises from 35.1\% to 64.2\%, which is a gain of 29.1 points (95\% interval: 9.8 to 48.4). In FourRoom, it rises from 70.0\% to 88.7\%, which is a gain of 18.7 points (95\% interval: 8.0 to 30.9). This is true at every training seed in both mazes.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) In Scene (training seed 42), VTL lowers the share of tasks solved from 49.3\% to 40.7\%.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) With VTL, the plans also end nearer to the goal. The way left by the first plan falls from 83\% to 11\% in AntMaze and from 77\% to 8\% in FourRoom (Fig.~\ref{fig:results}b,c).
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) With the read-out, plain solves 83.3\% of tasks in AntMaze rather than 35.1\%, which is above VTL at every training seed. In FourRoom, plain then solves 100\% rather than 66.0\%.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) In FourRoom, the share of tasks solved falls from 91.3\% to 70.7\%, which is near plain. In AntMaze, it falls from 68\% to 14\% and 12\% at training seeds 43 and 44. These values are below plain, meaning that the restriction also harms the model in another way.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) At the normal goals of AntMaze, VTL and the residual predictor each add 9 points to plain, and VTLR adds 31 points. At the far goals of AntMaze, neither VTL nor the residual predictor improves upon plain when used alone, although VTLR solves 29\% of tasks. In FourRoom, at goals that are three doors away, plain and VTL solve about 1\%, the residual predictor solves 24\%, and VTLR solves 68\% (71\% at training seed 44).
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) At the normal goals of AntMaze, VTLR solves 70\%, while QRL, T2G and HILP solve 75\% to 82\% (CRL solves 68\%). At far goals, the gap is larger, as VTLR solves 29\% while QRL, T2G and HILP solve 65\% to 69\%.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) as plain and VTLR both solve about 5\% of tasks at seven cells. With QRL, plain solves 73\% and VTLR solves 49\%.
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) VTLR solves more tasks in Cube (64\% compared with 48\%) and about the same
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) lowers the end distance of plain (2.99), and VTLR has a lower mean than all of them (2.88), although
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) when it is added to VTLR (2.70).
+\item (Moved on 21 Dec; the numbers are shown in the figures of the summary.) Each is trained as a head on the frozen level-2 states of plain H-JEPA and is added to the score of the planner in the same way as the read-out.
+\item VLWM (variable-length latent world models) \citep{du2026vlwm} and DPWM \citep{li2026dpwm} predict over action sequences of variable length in single-level models.
+\item Legend of Fig.~2c of the summary: white circle, start; star, goal; large dot, end of the plan; gray dots, training states.
+\item On DROID, QRL ranks the time to the goal worse than the goal distance does (rank correlation 0.13 against 0.31).
+\item In AntMaze, the upper-level search of the plain planner stops after about thirty gradient steps (Table~\ref{tab:time}).
+\end{itemize}
+
+\textbf{Lower levels trained alone (moved from the summary).} I also train the four upper-level options on lower levels that are trained alone as single-level models. The order plain / residual / length loss / combination holds on a plain lower level, and it holds in AntMaze on a residual lower level. The following table gives all three lower levels.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Upper-Level Options on Lower Levels Trained Alone. Tasks solved (\%), Cloud Bursting runs. Rows 1--2 and 3--4: training seed 42, planner seeds 42 / 43 / 44 and their mean. Rows 5--6: three training seeds, values are the per-training-seed means and their mean.}
+\label{tab:lower}
+\scriptsize\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.2cm}lcccc}
+\toprule
+Lower level & Environment & Plain & Residual & Length loss & Combination\\
+\midrule
+Plain & FourRoom & 50 / 54 / 54 (52.7) & 74 / 86 / 86 (82.0) & 94 / 96 / 96 (95.3) & 100 / 98 / 100 (99.3)\\
+ & AntMaze & 44 / 26 / 42 (37.3) & 40 / 40 / 50 (43.3) & 50 / 58 / 50 (52.7) & 62 / 46 / 68 (58.7)\\
+Variable-length & FourRoom & 51.3 & 90.0 & 68.0 & 100.0\\
+ & AntMaze & 25.3 & 40.0 & 46.0 & 66.0\\
+Residual & FourRoom & 64.7 / 64.0 / 65.3 (64.7) & 92.7 / 86.7 / 87.3 (88.9) & 78.0 / 80.0 / 87.3 (81.8) & 100 / 99.3 / 100 (99.8)\\
+ & AntMaze & 48.0 / 42.7 / 46.0 (45.6) & 48.7 / 39.3 / 53.3 (47.1) & 57.3 / 57.3 / 59.3 (58.0) & 68.0 / 56.7 / 67.3 (64.0)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The removed sentence ``A lower level trained with variable lengths does not help'' refers to rows 3--4. Against the plain lower level, the variable-length lower level changes the length-loss cell by $-27$ points in FourRoom and the residual cell by $+8$, meaning its effect is not consistent. The residual lower level (rows 5--6) is also reported in the CV report.
+
+\textbf{The lower level and the flat distance (removed values).} The lower level's distance is as flat as the upper level's at equal real distance. The following table gives the measurements of 16 December; the summary keeps the AntMaze and FourRoom values of its first row.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Flatness of the Goal Distance per Level (Plain). ``r90'': real distance, in lower-level moves, at which the distance reaches 90\% of its plateau (Push-T, Cube and Scene: elapsed steps). ``Range / r90'': the planning range of the level divided by r90. ``Far rank'': Spearman correlation between distance and real distance for far pairs. ``Seen / left'': share of the latent distance still seen one upper-level step before the goal, and the real share left. Level 1: one model. Level 2: three training seeds (Scene: one).}
+\label{tab:levelflat}
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{2}{c}{r90} & \multicolumn{2}{c}{Range / r90} & \multicolumn{2}{c}{Far rank} & \multicolumn{2}{c}{Seen / left}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Environment & L1 & L2 & L1 & L2 & L1 & L2 & L1 & L2\\
+\midrule
+AntMaze & 3.2 & 3.9 & 1.9 & 4.5 & 0.00 & 0.03 & 0.82 / 0.20 & 0.71 / 0.20\\
+FourRoom & 6.3 & 6.1 & 0.6 & 3.6 & 0.15 & 0.21 & 0.64 / 0.16 & 0.66 / 0.16\\
+Push-T & 5.9 & 5.5 & 0.3 & 2.7 & $-0.10$ & $-0.11$ & 0.60 / 0.13 & 0.61 / 0.13\\
+Cube & 21.8 & 28.3 & 0.1 & 0.1 & 0.39 & 0.51 & 1.06 / 0.50 & 1.08 / 0.50\\
+Scene & 39.9 & 39.9 & 0.1 & 0.1 & 0.34 & 0.34 & 0.60 / 0.50 & 0.66 / 0.50\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The following values complete the paragraph on the lower level in Section~6 of the summary.
+\begin{itemize}
+\item Share of the way to its waypoint that the lower level's plan leaves (offline search on 128 validation starts, 38 in Push-T; training seeds 42 / 43 / 44): AntMaze 11.9 / 11.3 / 11.8\%, FourRoom 12.6 / 10.4 / 12.0\%, Push-T 28.1 / 25.4 / 28.8\%, Cube 8.2 / 8.7 / 8.8\%.
+\item The 83\% and 77\% that the summary sets against these values are from real-task logs. The matching offline values for the upper level are 84\% (AntMaze) and 82\% (FourRoom), the mean of three training seeds.
+\item The distance at the end of the lower level's range, as a share of its plateau, is 1.03 in AntMaze, 0.55 in FourRoom, 0.29 in Push-T, 0.32 in Cube and 0.03 in Scene. In AntMaze the end of the lower level's range is thus already on the plateau, and its plan still reaches the waypoint. The plan shortfall, rather than the curve, is the measure that carries the argument.
+\item In real tasks the lower level closes 33\% (AntMaze), 77\% (FourRoom), 54\% (Push-T) and 66\% (Cube) of the distance to its waypoint per call (plain, training seed 42). This value includes model error and unreachable waypoints.
+\item In AntMaze, a third level is not flatter than the authors' second level: r90 is 5.9 against 4.3 moves (two level-3 models on one base seed).
+\end{itemize}
+
+\textbf{Other planners (removed values).} On Push-T, LeWM with the residual predictor and CEM solves 2 / 12 / 8 (7.3\%), against 6 / 6 / 4 (5.3\%) for LeWM with CEM. The LeWAM policy solves 70 / 70 / 72 (70.7\%). The LeWAM checkpoint with its policy turned off, with Gaussian proposals in my harness, solves 10 / 6 / 2 (6.0\%). Note that the papers of these baselines report 84\% to 92\% on their own Push-T task sets, which differ from mine.
+
+\textbf{Distance trained inside the model (removed ``Next Steps'' text).} An earlier version proposes to train the model's own latent distance with positive pairs from one trajectory. The following cells exist (training seed 42).
+\begin{itemize}
+\item AntMaze, normal goals: plain 42.0 $\to$ 56 / 42 / 64 (54.0); length loss 51.3 $\to$ 68 / 56 / 64 (62.7); residual 54.7; combination 70.0.
+\item AntMaze, five cells: plain 10.7, length loss 17.3, residual 12.7, combination 29.3. Far goals barely rise.
+\item FourRoom: plain 93.3 at normal goals (67.3 without the term) and 4.0 at three doors; length loss 99.3 at normal goals.
+\item Geometry: one macro-step before the goal the planner still sees 0.56 of the distance in AntMaze (0.70 without the term) and 0.50 in FourRoom (0.66 without). Two macro-steps before the goal it sees 0.82 and 0.79.
+\end{itemize}
+By the rule that was filed first, the term helps plain at normal goals (AntMaze 54.0 against a bar of 52.0; FourRoom 93.3 against a bar of 77.3) and does not help at far goals (AntMaze 10.7 against a bar of 20; FourRoom 4.0 against a bar of 15). The geometry is in the ``partial'' band of the filed rule (between 0.45 and 0.60). The prediction file records no verdict; I apply its rule here.
+
+\subsection{Section 7 of the Summary: Related Work}
+The following sentences are removed from the summary. Each is restored with its citation.
+\begin{itemize}
+\item HIQL splits far goals into latent subgoals because value estimates for far goals are poor \citep{park2023hiql}.
+\item Variable-duration abstraction is old \citep{sutton1999options,neitz2018asi}. Keyframe models predict a state and its time offset \citep{pertsch2020keyin}. VTA learns segment boundaries \citep{kim2019vta}.
+\item CW-VAE \citep{saxena2021cwvae} and Director \citep{hafner2022director} use a fixed stride per level, like plain. TAP plans over learned latent action codes \citep{jiang2023tap}.
+\item Horizon generalization has been studied for policies \citep{myers2025horizon}. CompDiffuser composes short chunks with a generative planner \citep{luo2025compdiffuser}. Skill-JEPA matches the planner's draw to the actions that the model saw \citep{coddou2026skilljepa}.
+\item Flat JEPA world models plan from pixels \citep{zhou2024dinowm,sobal2025pldm,maes2026lewm}.
+\item CRL note, in full: the CRL paper does not use its critic as a distance, so my read-out of it as one is an adaptation \citep{eysenbach2022crl}.
+\end{itemize}
+
+\subsection{Section 8 of the Summary: Compute}
+Earlier versions give the compute as the following list.
+\begin{itemize}
+\item The length loss adds one MLP head with one hidden layer and a cross-entropy term during training. Its planning cost is that of plain, because the length is held at 2.
+\item Each learned distance adds a trained head and one forward pass of the head per candidate per search step. I train 12 heads (3 kinds for 4 models) in one packed job of 5.39 A100-hours. One QRL head has 1.64 million parameters and trains for 300{,}000 steps.
+\item Research runs: NYU Torch (A100, L40S, H200). The scheduler records 432 GPU-hours from 25 November and 600 GPU-hours in December, for both of my course projects together.
+\item Course runs: Cloud Bursting (A100 40 GB), 232.7 GPU-hours by Slurm's counter on 13 December.
+\end{itemize}
+The following table gives the measured planning time in AntMaze. The runs are on shared nodes of different types, so the table is a rough comparison rather than a benchmark.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Planning Time per Search Call. AntMaze, normal goals, training seed 42, median over all calls of three planner seeds (4{,}650 upper-level calls and 5{,}250 lower-level calls per row). A lower value shows a cheaper planner.}
+\label{tab:time}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Upper level} & \multicolumn{2}{c}{Lower level}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Planner & Gradient steps & Seconds & Gradient steps & Seconds\\
+\midrule
+Plain & 30 & 2.36 & 34 & 0.71\\
+Length loss & 31 & 1.40 & 35 & 0.49\\
+Plain + read-out & 31 & 2.89 & 33 & 0.83\\
+Plain + QRL (Torch) & 31 & 2.90 & 33 & 0.85\\
+Plain + QRL (Cloud Bursting) & 31 & 3.58 & 33 & 1.00\\
+Plain + T2G & 39 & 3.54 & 34 & 0.89\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Closing Paragraphs of the Summary}
+\textbf{Reproducibility (removed clause).} ``(diagnostic values are typed in, with their source)''. The causal-test values of Figure~3b and the four intervals of Figure~3a of the summary are still constants in the figure script, and the intervals are the paired values that \texttt{make\_appendix\_figures.py} prints (Appendix~\ref{sec:repro}).
+
+\textbf{DROID ranking (removed sentence).} The removed sentence states that a positive-only head ranks time-to-goal better than QRL on DROID (Spearman 0.71 against 0.36 at 1536 dimensions) and separates episodes worse. The values match the view named \texttt{hist4} in the ranking table (all anchors: 0.705 against 0.359, mean of three head seeds; separation of episodes 0.797 against 0.986). I could not confirm from the table that this view is the one with 1536 dimensions. In the view named \texttt{nuis1536} the values are 0.568 against 0.255. The planner result of Appendix~\ref{sec:neg} replaces this sentence in the summary.
+
+\section{Additional Figures}\label{sec:figures}
+The aim of this section is to show the figures that are not in the summary. Each figure is introduced by its reading, and each caption defines the axes, the colors and the seeds. Two older figures are replaced rather than shown: the old expert-trip panel is redrawn as Figure~\ref{fig:expert} with all three recipes, and the old AntMaze distance curve is redrawn as Figure~\ref{fig:antdist} without a shaded region that the data do not support.
+
+The following figure compares VTLR with plain + QRL in every environment. It shows a pattern rather than a law. Figure 6 of the summary shows the two methods and plain as bars (\texttt{scripts/make\_env\_bars\_figure.py}), and Figure 7 of the summary shows their difference, which is the following figure. I group the environments by their resemblance to real robot data: navigation (AntMaze, FourRoom), manipulation by pushing in a plane (Push-T), a simulated robot arm (Scene, Cube) and a real robot arm (DROID). One property behind this order is what the goal is defined on. In AntMaze and FourRoom, the goal is the position of the agent itself, which the actions control directly. In Push-T, the goal is the pose of one object, which the agent pushes. In Scene and Cube, the goal is the state of objects that an arm moves in three dimensions. In DROID, a real arm moves real objects. In the first group, VTLR solves fewer tasks than plain + QRL (AntMaze) or the same share (FourRoom). In Push-T, it solves slightly fewer. In Scene and Cube, it solves more. On DROID, the end distance of VTLR is lower. Note the following limits. Firstly, the groups are categories and not a measured quantity. Secondly, I claim no order inside a group: Scene and Cube use the same simulated arm, and I placed Scene above Cube because its value is smaller. Scene has more objects than Cube, so an order by task complexity would place Cube first. Thirdly, all environments aside from AntMaze and DROID rest on one training seed. Fourthly, the DROID difference is within the noise between seeds ($-0.10$ \ci{-0.43}{+0.23} for VTLR minus plain + QRL), and on the Fr\'echet fidelity VTLR is above plain + QRL at all three training seeds (Table~\ref{tab:droidfid}). Finally, the one test in which I vary the input dimension directly (the noise test above) does not show that QRL fails at a higher dimension. At far goals the picture differs: plain + QRL is 40.0 points above VTLR at five cells in AntMaze (Table~\ref{tab:distfar}).
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.36\textwidth]{figures/fig_resemblance.pdf}
+\caption{VTLR Minus Plain + QRL per Environment. Each number is the difference in tasks solved at normal goals (points; mean of planner seeds 42--44); the color follows the number (blue: plain + QRL solves more; teal: VTLR solves more). The environments are grouped by their resemblance to real robot data; the groups are categories and not a measured quantity, and inside a group the rows are sorted by the number. AntMaze: three training seeds. FourRoom, Push-T, Scene and Cube: training seed 42. Bottom: DROID, end distance of plain + QRL minus that of VTLR (mean of training seeds 42--44; above 0, VTLR is better). VTLR is VTL with the residual predictor.}
+\label{fig:gapenv}
+\end{figure}
+
+The following figure shows the flat distance on expert trips. One macro-step before the goal, the planner still sees 62\% to 70\% of the distance when 16\% to 21\% is left, and from two macro-steps the curve is on its plateau. The three recipes lie on one curve, meaning the length loss does not repair the distance.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.86\textwidth]{figures/appendix_expert_trips.pdf}
+\caption{Flat Distance on Expert Trips. Horizontal axis: share of the real distance from start to goal that is left. Vertical axis: share of the planner's latent distance that is left. The four points of each line are $k = 1, 2, 3, 4$ macro-steps before the goal. Orange solid line with circles: plain. Teal dotted line with triangles: length loss. Gray dashed line with squares: no loss. Each line is the mean over training seeds 42, 43 and 44 (FourRoom no loss: 43 and 44). Thin dashed diagonal: a distance that tracks progress. Values are in Table~\ref{tab:flat}.}
+\label{fig:expert}
+\end{figure}
+
+The following figure shows tasks solved against goal distance in AntMaze. Plain and the combination fall to the floor at six cells, and the combination is clearly above plain at three and five cells only. With the QRL head added, plain stays above 58\% at every distance that is run.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.62\textwidth]{figures/appendix_antmaze_distance.pdf}
+\caption{AntMaze by Goal Distance. Horizontal axis: goal distance in maze cells (3 is the normal task set). Vertical axis: tasks solved (\%). Orange circles: plain. Navy squares: the combination (labeled ``both''). Solid lines: no head. Dashed lines: with the QRL head added to the score. Large markers are means over planner seeds 42, 43 and 44, and small dots are the planner seeds. Training seed 42. The six-cell and seven-cell sets come from different task generators. The combination with QRL at seven cells is pending.}
+\label{fig:antdist}
+\end{figure}
+
+The following figure shows the far-goal result of the first version of the summary. Neither the length loss nor the residual solves far goals alone in AntMaze, and the combination solves the most in both environments.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.52\textwidth]{figures/far_goals.pdf}
+\caption{Far Goals, Four Arms. Vertical axis: tasks solved (\%). Left: FourRoom, goals three doors away. Right: AntMaze, goals five cells away. Orange: plain. Teal: length loss. Blue: residual. Navy: the combination (labeled ``both''). Bars are means over planner seeds 42, 43 and 44, and dots are the planner seeds. Training seed 42. The printed values are rounded (Table~\ref{tab:far}).}
+\label{fig:far}
+\end{figure}
+
+The following figure shows the mechanism measurements. The length loss widens the stored set (a), enlarges the stored move (b) and raises the share of offline searches that land on the goal (c). The no-loss control stays at plain's level in all three panels. In FourRoom, tasks solved fall as parts of the stored set are replaced and the first move shrinks (d).
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/mechanism.pdf}
+\caption{Mechanism Measurements. Orange: plain. Gray: no loss (labeled ``lengths 1--3, no loss''). Teal: length loss. Bars are means over training seeds, and dots are the training seeds (42, 43, 44; no loss in FourRoom: 43, 44). (a) Start noise of the stored set over all lengths divided by that of its length-2 codes (Table~\ref{tab:stored}). (b) Move produced by the mean of the stored set, as a share of one real macro-step (Table~\ref{tab:moves}). (c) Share of tasks in which the best imagined plan of the offline search arrives at the goal. (d) FourRoom, length-loss models, planner seed 42: tasks solved (\%) against the size of the first executed move, with labels naming the part of the stored set that is replaced by the length-2 codes (Table~\ref{tab:parts}). The ``box'' point is the mean of two training seeds (89.0); with the third it is 85.3. The files \texttt{stored\_set.pdf} and \texttt{moves.pdf} are panels (a) and (d) drawn alone.}
+\label{fig:mechanism}
+\end{figure}
+
+The following figure shows two results that are removed from the summary. In FourRoom the combination gains at far goals and loses at near goals (a). In AntMaze at training seed 44, the length loss without its length input keeps part of the gain (b).
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.56\textwidth]{figures/tradeoff_ablation.pdf}
+\caption{Near-Goal Cost and Length-Input Ablation. Vertical axis: tasks solved (\%). (a) FourRoom, training seed 42, goals one door and three doors away. Orange: plain. Navy: the combination (labeled ``both''). Light gray-blue: a flat planner on level 1. Bars are means over planner seeds and dots are the planner seeds (one door: seeds 42 and 43, flat planner seed 42 only; three doors: seeds 42, 43 and 44). (b) AntMaze, normal goals, training seed 44. Orange: plain. Gray: no loss. Light teal: length loss without the length input. Teal: length loss. Dots are planner seeds 42, 43 and 44.}
+\label{fig:tradeoff}
+\end{figure}
+
+\section{Predictions and Verdicts}\label{sec:pred}
+The aim of this section is to list every prediction that is filed before its run, with its threshold, its result and its verdict. I file each prediction in a file named \texttt{<name>\_prediction\_<date>.md}. There are 46 such files: 36 are in the job folders under \texttt{jobs/} of the repository, and all 46 are in my working folder on the cluster. The following rules apply to both tables.
+\begin{itemize}
+\item ``File:'' marks a verdict that the prediction file records, in its own words.
+\item ``Applied here:'' marks a verdict that the file does not record. I obtain it by applying the filed rule to the result files on 18 and 19 December. It is not a verdict of the file.
+\item ``None'' marks a prediction with no recorded verdict and no rule that I could apply.
+\end{itemize}
+Of the 33 files of this project, 15 record at least one verdict and 18 do not. Refuted and undecided predictions are kept.
+
+{\footnotesize
+\begin{longtable}{L{2.0cm}L{5.3cm}L{4.7cm}L{3.3cm}}
+\caption{Filed Predictions of This Project. One row per prediction file, in order of filing.}\label{tab:pred}\\
+\toprule
+File (date) & Prediction and threshold & Result & Verdict\\
+\midrule
+\endfirsthead
+\toprule
+File (date) & Prediction and threshold & Result & Verdict\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{l}{\emph{Flat distance and the length loss}}\\[3pt]
+\texttt{farplan2} (5 Dec) & A plan lands mainly when a start plan already ends near the goal (gain from the search under 0.15). The length-loss models start farther than plain and no loss. The no-loss control behaves like plain. & No result in the file. Later files: no loss lands 0.36 and 0.32, like plain (0.39, 0.43); length loss 0.89 and 0.87. & None.\\[3pt]
+\texttt{distdecode} (5 Dec) & The distance a segment travels decodes better from the latent action with the length loss than without it. The planner's distance ranks far pairs near chance in every model. No numeric threshold. & No result in the file. & None.\\[3pt]
+\texttt{q2} (6 Dec) & FourRoom, stored set of length-2 codes only: tasks solved fall from about 91 toward plain's 66. A partial drop is most likely. & 91.3 $\to$ 70.7 (three training seeds, planner seed 42). & None in the file. The drop is in the predicted direction.\\[3pt]
+\texttt{q2\_ant} (6 Dec) & AntMaze, same restriction: tasks solved fall to plain's level (35--45). If they stay above 55, the long codes do not carry the gain. & 68 $\to$ 14 and 68 $\to$ 12 (training seeds 43, 44). Training seed 42 pending (47 of 50 tasks, 8.5\%). & None in the file. The result is below the predicted band.\\[3pt]
+\texttt{timedist} (6 Dec) & The distance is proportional outside navigation: below 0.7 of the random-pair level at 3 segments in Push-T, Cube and Scene; above 0.85 in AntMaze and FourRoom. & No result in the file. The measurement of 16 Dec finds Push-T as flat as the mazes and Cube and Scene not flat (Table~\ref{tab:levelflat}). & None in the file. The Push-T part is contradicted by the later measurement.\\[3pt]
+\texttt{lenmech} (6 Dec) & If bigger moves amplify the slope of the score: (1) the clip box is at least 1.5 times larger with the length loss, (2) the score drops more per step, (3) with capped steps the search stalls like plain. & Box 1.1 to 1.6 times larger. Score drop at the small step equal across arms. Capped landing share 0.02--0.10 (FourRoom) and 0.22--0.30 (AntMaze). First move 1.08 against 0.87 and 0.87 against 0.42. & File: (1) failed; (2) the falsifier of amplification fires; (3) holds. The search starts from bigger moves, and they are necessary.\\[3pt]
+\texttt{lenaxis} (6 Dec) & The length head forces a ``how far'' part into the latent action. D0: imagined size at length 3 at least 1.5 times that at length 1. D1: classes separable ($d' \ge 2$) and the move grows with the class. T1: a shift toward length 3 raises the first move by 1.25 times and the landing share by 0.15. & D0 ratio 0.68 to 1.21. D1 $d'$ 11.6 to 18.3; the move falls with the class in AntMaze. T1 landing share 0.66 $\to$ 0.41 (AntMaze). & File: D0 fails; D1 holds for $d'$ and fails for the move; T1 fails in both environments; T2 uninformative. The hypothesis fails.\\[3pt]
+\texttt{startnoise} (6--7 Dec) & The size of the start noise explains the bigger moves: with the noise reduced, the first move and the landing share fall to plain's. Follow-up: the clip box carries the effect in both environments. & Landing share with reduced noise 0.57 (base 0.66) in AntMaze and 0.33 (base 0.24) in FourRoom. Follow-up, loss of landing share: AntMaze box 0.20, mean 0.09; FourRoom mean 0.11, box none. & File: the candidate fails in both environments. Follow-up holds in AntMaze and fails in FourRoom, where the start mean matters.\\[3pt]
+\texttt{planspread} (7 Dec) & Candidate plans differ more with the length loss: ratio of worst-minus-best at least 1.15 against plain and against no loss, with no overlap of seeds. & At the start: AntMaze 1.26 against plain and 1.11 against no loss; FourRoom 1.22 and 1.19. End-point spread in FourRoom 1.04. & File: AntMaze holds when the search stops, not at the start. FourRoom holds on the scores; its end points are not farther apart.\\[3pt]
+\texttt{q2parts} (7 Dec) & FourRoom task success with parts replaced: start mean only at most 81; box only at least 86; noise only at least 86; mean and box at most 81. Between 81 and 86 is undecided. & Start mean only 84.0. Box only 85.3. The other two settings never ran. & No verdict in the file. Applied here: both settings that ran are undecided.\\[3pt]
+\texttt{lenloss\_reach} (10 Dec) & The length loss makes waypoints more reachable in AntMaze and Cube (interval of the paired difference above 0), and not in Push-T. & AntMaze $-0.013$ \ci{-0.041}{+0.016}. Cube $0.000$ \ci{-0.10}{+0.10}. Push-T $-0.125$ \ci{-0.179}{-0.068}. & File: fail. The waypoints are bigger at an equal reach rate.\\[3pt]
+\texttt{lenmech\_\allowbreak pusht\_cube} (10 Dec) & The stored move, the found move and the landing share grow in Cube and less, or not, in Push-T. If Push-T shows the pattern as large as Cube, the account is not sufficient. & No result in the file. Stored move: Push-T 0.27 $\to$ 0.51, Cube 0.50 $\to$ 0.85 (Table~\ref{tab:moves}). & No verdict in the file. Applied here: Push-T shows the pattern, so the account is not sufficient alone.\\[3pt]
+\texttt{predacc} (11 Dec) & The length-loss predictor is at least 10\% more accurate on large and chained moves in FourRoom, and not in Push-T or AntMaze. & Median relative error is higher with the length loss in every environment (ratios 1.34 to 2.19). & File: refuted.\\[3pt]
+\texttt{landscape} (11 Dec) & The score of the length-loss model is easier for gradient descent in FourRoom and not in Push-T or AntMaze, on at least one of five measures at 3 of 3 seeds. & Fidelity in FourRoom 0.531 against 0.495 (3 of 3 seeds); lower in the other three environments. & File: the rule returns ``supported'' on fidelity only; the reading ``easier to optimize'' is refuted.\\[3pt]
+\texttt{poscost\_ant} (11 Dec) & Plain with the position read-out closes at least half of the gap to the length loss and gains at least 15 points, at training seeds 43 and 44. & Gap closed 1.22 and 1.30. Gains $+36.0$ and $+63.3$. & File: supported at both seeds.\\[3pt]
+\texttt{levelflat} (16 Dec) & P1: level 2 is not flatter than level 1 at equal real distance. P2: the planning range divided by r90 is at least twice as large at level 2. P3: level 3 is not flatter than level 2 in AntMaze. P4: Scene is not flat at its task range. P5: Cube is not flat; Push-T reaches its plateau but far rank stays at 0.2 or more. & Table~\ref{tab:levelflat}. & File: P1 holds. P2 holds in FourRoom and in part in AntMaze. P3 holds. P4 holds. P5 holds for Cube; the Push-T half fails (far rank $-0.10$).\\[3pt]
+\texttt{levelflat\_\allowbreak pusht\_block} (17 Dec) & Push-T's distance is flat against block displacement: at least 0.90 of the plateau at the task's median displacement and at least 0.80 at half of it. & 0.96 and 1.01. & File: confirmed (flat).\\[3pt]
+\texttt{goalparts} (17 Dec) & G1: the cost weights the pusher most and the angle least. G2: the pusher gets closer on under 70\% of far steps. G3: Push-T needs about as many upper-level steps as the mazes. G4: the cost saturates within 3 tolerances. G5: the cost changes by under 0.15 across block rotations. G6: QRL and T2G do respond to rotation. & G1: block 0.39, pusher 0.33, angle 0.22. G2: 0.65 (mazes 0.93, 1.00). G3: 2.2 to 9.5 steps (mazes 9.9, 12.9). G4: saturates at 9.2 tolerances. G5: change 0.06. G6: share left 8 steps before the goal: latent 1.02, QRL 0.24, HILP 0.28, T2G 0.90. & File: G1 partly wrong; G2 confirmed; G3 no scale gap on means; G4 failed; G5 confirmed; G6 supported for QRL and HILP, not for T2G, after a correction of the filed unit.\\[3pt]
+\texttt{planparts} (17 Dec) & F1: in the Push-T search the pusher part closes before the block and the angle, by at least 0.15. F2: all three parts have under 0.5 left at the end. F3: the mazes have 0.7 or more left. & F1: the pusher leads by 0.07 to 0.28. F2: at most 0.26 left. F3: 0.74 (AntMaze), 0.68 (FourRoom). & File: F1 undecided; F2 confirmed; F3 holds in AntMaze and misses in FourRoom by 0.02.\\[3pt]
+\texttt{pusht\_\allowbreak posecost} (17 Dec) & P1: plain with a privileged block-pose cost gains at least 8 points. P2: the length loss with the same cost is within 5 points of plain with it. P3: no direction filed for the cost on all parts. & P1: $+11.3$ \ci{+2.7}{+20.7}. P2: $-8.7$ \ci{-21.3}{+4.0}. P3: 46.0 against 48.7. & File: P1 supported. P2 and P3: no verdict in the file. Applied here: P2 does not hold on the mean, and its interval includes 0.\\
+\multicolumn{4}{l}{\emph{Learned distances and positive-only distances}}\\[3pt]
+\texttt{distbase} (11 Dec) & P1: at least one head recovers half of the length-loss gain in AntMaze (49.7 or more) and FourRoom. P2: order QRL, HILP, CRL. P5: a head that recovers also gains 10 points at far goals. & AntMaze 82.0 / 75.1 / 68.0 (QRL / HILP / CRL). FourRoom 100 / 100 / 86.7. AntMaze five cells: QRL 68.7 against 8.7. & No verdict in the file. Applied here: P1, P2 and P5 hold. P3 (a flat head does not recover) is not evaluated here.\\[3pt]
+\texttt{qrl\_horizon} (13 Dec) & Plain + QRL composes beyond the training range: at least 30\% at six cells and 20\% at seven. Fails like the others: at most 10\% at six cells. & 58.7\% at six cells and 72.7\% at seven (training seed 42). & File: composes.\\[3pt]
+\texttt{llqrl\_manip} (13 Dec) & The length loss and QRL stack if length loss + QRL exceeds plain + QRL by 5 points with an interval excluding 0. QRL helps plain in Push-T or Cube if it gains 8 points with an interval excluding 0. Forecast: no stacking; no effect in Push-T. & AntMaze 78.2 against 82.0, $-3.8$ \ci{-12.4}{+5.3}. Push-T $+10.7$ \ci{+1.3}{+20.7}. Cube $+3.3$ \ci{-6.0}{+12.7}. & No verdict in the file. Applied here: they do not stack; QRL helps in Push-T (against the forecast) and has no effect in Cube.\\[3pt]
+\texttt{t2g\_both} (13 Dec, 17 Dec) & V1: T2G works if it gains 10 points in AntMaze and FourRoom. V2: combination against plain + T2G, per environment, $\pm 5$ points. V3, V4: a head atop the combination, $\pm 5$ points. Thin data: QRL at 10\% of episodes loses 10 points at five cells. 17 Dec: replace mode accounts for the FourRoom far gap if replace minus added is at least $+15$ and T2G minus QRL (both replace) is under $+10$. Forecast for QRL in replace mode: about 85. Plain + QRL in replace mode: forecast 40 to 55, no rule. Training seeds 43 and 44: the result replicates with the combination + T2G at 90 or more; the world model matters with a difference of $+30$ or more. & V1: $+36.0$ and $+32.7$. V2: Cube $+19.3$; AntMaze and Push-T $-5.3$, intervals include 0. V3: AntMaze normal $+4.7$; five cells $+28.0$. Thin data: $-2.0$ \ci{-11.3}{+7.3}. 17 Dec: $+37.3$ \ci{+27.3}{+48.0} and $-0.7$ \ci{-2.0}{0.0}; QRL in replace mode 100; plain + QRL in replace mode 87.3. Training seeds 43 and 44: 100.0 and 99.3; $+34.0$ \ci{+22.0}{+46.7} at training seed 43. & No verdict in the file. Applied here: V1 holds; V2 a tie except Cube; V3 improves at five cells only; the thin-data premise does not hold; replace mode accounts for the gap. Plain + QRL in replace mode is above its forecast, and the file sets no rule for it. The result replicates at training seeds 43 and 44. The world-model rule holds at training seed 43 and is pending at training seed 44.\\[3pt]
+\texttt{podist} (13 Dec) & A positive-only head on pairs within one episode gets QRL's gains if AntMaze normal is 77.7 or more; partial from 62.3; and it matches QRL at far goals (AntMaze 58.7, FourRoom 35.3). & AntMaze normal 74.7 and 54.0 (two variants). AntMaze five cells 26.7 and 4.7. FourRoom, first variant: normal 100, far 18.0. & No verdict in the file. Applied here: partial for the first variant, refuted for the second; neither matches QRL at far goals.\\[3pt]
+\texttt{tdist} (13 Dec) & A positive-pair distance term inside the model makes the distance less flat (0.45 or less seen one step before the goal) and helps plain by 10 points at normal goals and to 20\% (AntMaze) and 15\% (FourRoom) at far goals. & Seen one step before the goal: 0.56 and 0.50. Normal goals 54.0 (AntMaze) and 93.3 (FourRoom). Far goals 10.7 and 4.0. & No verdict in the file. Applied here: geometry partial; helps at normal goals; does not help at far goals.\\[3pt]
+\texttt{stitchpos} (16--17 Dec) & Pass rule: a stitched head passes with AntMaze five cells at 58.7 or more and normal at 77.7 or more. Forecast: below the pass rule. Addendum 8: the combination with the stitched head is not beaten in any cell and beats QRL at far goals. Forecast: this will not hold. & Stitched head on plain: 79.3 normal, 61.3 at five cells. With the combination: beaten by plain + QRL in AntMaze at normal goals and at five, six and seven cells (Table~\ref{tab:stitch}). & File: the stitched head passes the pass rule (against the forecast); the regression variant fails. Applied here: the claim of addendum 8 does not hold, as forecast.\\[3pt]
+\texttt{scene\_\allowbreak dimension} (16 Dec) & P1: QRL gains at most 5 points over plain in Scene at 20-step and 80-step goals. P3: the combination is within 3 points of plain + QRL or above. A goal set with every method within 5 points of plain is uninformative. & 20 steps: 44.7 against 49.3. 80 steps: 16.0 against 11.3; every method within 5 points of plain. Combination: 46.7 and 15.3. & No verdict in the file. Applied here: P1 and P3 hold at 20 steps; the 80-step set is uninformative.\\[3pt]
+\texttt{ood} (17 Dec) & Learned distances are weaker than the latent distance on a goal kind that the head never saw (Scene, 80-step goals); supported if the pooled interaction is at least 8 points for 4 of 5 heads. & First rows only: all cells between 9\% and 17\%. & File: ``The 80-step set is at the floor (10--17\%) and cannot answer the question.'' No verdict on the rule.\\[3pt]
+\texttt{droid\_\allowbreak distance} (13 Dec) & On DROID, heads trained with random pairs rank time-to-goal worse than positive-only heads, and the gap grows with input dimension. & No result in the file. Ranking table: the positive-only head is ahead on both ranking measures in the four views that I read, and behind on separation of episodes. & None in the file.\\[3pt]
+\texttt{droid\_seeds} (14 Dec) & At six training seeds, no arm is established as better than plain on DROID (paired $t$-interval, improvement of 0.10). & No result in the file. Three seeds: plain 2.988, length loss 2.922, combination 2.884 (end distance). & None. The six-seed result is not recorded.\\[3pt]
+\texttt{droid\_\allowbreak strengthen} (16 Dec) & Planning: no head moves plain by 0.10 or more; CRL is the most likely to hurt. Ranking: the positive-only head ranks time-to-goal best and separates episodes worst. & Plain 2.988; plain + QRL 2.987; plain + T2G 3.045; plain + positive-only 2.893; plain + CRL 3.065. & No verdict in the file. Applied here: the two planning predictions that I checked (no head moves plain by 0.10; CRL $+0.08$) hold at three seeds.\\[3pt]
+\texttt{svreg} (17 Dec) & A sliced variance regularizer in place of SIGReg makes the level-2 distance less flat and raises far-goal success by 10 points. Forecast: both fail. & None. Training was paused after 7 minutes at my request. & File: ``The prediction above stands unopened.''\\
+\end{longtable}
+}
+
+The following table lists the prediction files that belong to the CV project (the residual predictor). They are named here so that the count of 46 is complete; their numbers are in the CV report.
+
+{\footnotesize
+\begin{longtable}{L{2.6cm}L{8.0cm}L{4.7cm}}
+\caption{Filed Predictions of the CV Project. One row per prediction file.}\label{tab:predcv}\\
+\toprule
+File (date) & Prediction & Verdict in the file\\
+\midrule
+\endfirsthead
+\toprule
+File (date) & Prediction & Verdict in the file\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{why} (6 Dec) & Plain must copy the whole state through action-modulated layers, and the residual does not. & None.\\[3pt]
+\texttt{snap} (6 Dec) & Snapping the plan's codes to real codes raises plain toward the residual. & None.\\[3pt]
+\texttt{zsnap} (6 Dec) & Erasing the residual's carried state removes its gain; adding a carry to plain gives a gain. & Interim, on partial runs: the control passes; the erase prediction is failing; the carry prediction failed.\\[3pt]
+\texttt{gradflow} (6 Dec) & A penalty that keeps imagined states near real states removes the residual's gain. & For the task-success test only: the control fails, so the drop is not evidence.\\[3pt]
+\texttt{cem\_resid} (8 Dec) & The residual's gain shrinks under a planner with no gradient in FourRoom and less in Cube. & None.\\[3pt]
+\texttt{hijack} (9 Dec) & In plain's failed tasks, plans off the data promise more than they achieve. & None.\\[3pt]
+\texttt{transplant} (9 Dec) & The latent action encodes a destination in plain and a change in the residual. & Not supported; inconclusive by the filed rule.\\[3pt]
+\texttt{collapse} (10 Dec) & The predictor's state dependence collapses from level 1 to level 2 in plain, and the residual restores it. & None.\\[3pt]
+\texttt{forward\_share\_\allowbreak truth} (10 Dec) & A small start difference carries through real segments. & None.\\[3pt]
+\texttt{exploit\_gap} (15 Dec) & The planner is less optimistic about QRL-scored end points with the residual. & None.\\[3pt]
+\texttt{hjepa\_idwm\_\allowbreak protocol} (15 Dec) & Plain and residual models under the Push-T protocol of ID-WM. & None.\\[3pt]
+\texttt{levelflat\_resid\_\allowbreak pusht} (17 Dec) & The residual's Push-T distance is as flat as plain's. & Confirmed; ``the residual's distance is not flat'' is refuted.\\[3pt]
+\texttt{resid\_heads} (17 Dec) & The residual with a learned-distance head scores above plain with the same head in Cube and at FourRoom's far goals. & None.\\
+\end{longtable}
+}
+
+\section{Negative Results}\label{sec:neg}
+The aim of this section is to report in full what does not work. The summary gives one paragraph for the stitched positives; the following subsections give every cell, and then the other negative results of the project.
+
+\subsection{Stitched Positives}
+I aim to obtain the far-goal gains of QRL from positive pairs only. A head trained on pairs within one episode helps at normal goals and does not stitch (Table~\ref{tab:podheads}). The \emph{stitched} head adds positive pairs across episodes: two states are joined when the frozen world model's level-2 latent puts them within one median macro-step. On the full training split, 4.0 million pairs are mined, and the median real distance between matched states is 0.09 maze units.
+
+The \emph{full method} is the combination with the stitched head added to its score (weight 1, squared). The following table sets it against the other methods in every cell. All heads use hindsight goals from the training split. The full method beats the best QRL cell nowhere, and plain with QRL beats it at AntMaze's normal goals and at five, six and seven cells.
+
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{L{3.5cm}L{4.1cm}ccL{4.3cm}}
+\caption{Stitched Positives: Every Cell. Tasks solved (\%), training seed 42, planner seeds 42 / 43 / 44 and their mean. ``Full $-$ row'': the full method minus the row, with the 95\% paired task bootstrap interval. ``Beats'' and ``beaten'' mark an interval that excludes 0.}\label{tab:stitch}\\
+\toprule
+Task set & Method & Planner seeds & Mean & Full $-$ row\\
+\midrule
+\endfirsthead
+\toprule
+Task set & Method & Planner seeds & Mean & Full $-$ row\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+AntMaze, normal & Full method & 78 / 80 / 68 & 75.3 & \\*
+ & Combination & 80 / 66 / 72 & 72.7 & $+2.7$ \ci{-5.3}{+11.3}\\*
+ & Combination + QRL & 76 / 84 / 72 & 77.3 & $-2.0$ \ci{-12.7}{+8.7}\\*
+ & Plain + stitched head & 84 / 76 / 78 & 79.3 & $-4.0$ \ci{-14.7}{+6.0}\\*
+ & Plain + QRL & 80 / 86 / 90 & 85.3 & $-10.0$ \ci{-18.7}{-1.3}, beaten\\*
+ & Plain & 50 / 38 / 38 & 42.0 & $+33.3$ \ci{+21.3}{+46.0}, beats\\
+\midrule
+AntMaze, five cells & Full method & 52 / 44 / 38 & 44.7 & \\*
+ & Combination & 32 / 30 / 24 & 28.7 & $+16.0$ \ci{+3.3}{+28.0}, beats\\*
+ & Combination + QRL & 52 / 52 / 66 & 56.7 & $-12.0$ \ci{-22.7}{-1.3}, beaten\\*
+ & Plain + stitched head & 56 / 66 / 62 & 61.3 & $-16.7$ \ci{-28.0}{-5.3}, beaten\\*
+ & Plain + QRL & 64 / 68 / 68 & 66.7 & $-22.0$ \ci{-32.7}{-10.7}, beaten\\*
+ & Plain & 8 / 10 / 8 & 8.7 & $+36.0$ \ci{+26.7}{+45.3}, beats\\
+\midrule
+AntMaze, six cells & Full method & 28 / 38 / 32 & 32.7 & \\*
+ & Combination & 8 / 2 / 8 & 6.0 & \\*
+ & Combination + QRL & 56 / 36 / 52 & 48.0 & $-15.3$ \ci{-28.0}{-2.7}, beaten\\*
+ & Plain + stitched head & \pend & & \\*
+ & Plain + QRL & 54 / 60 / 62 & 58.7 & $-26.0$ \ci{-38.0}{-13.3}, beaten\\*
+ & Plain & 2 / 6 / 6 & 4.7 & \\
+\midrule
+AntMaze, seven cells & Full method & 22 / 18 / 16 & 18.7 & \\*
+ & Combination & 4 / 4 / 8 & 5.3 & $+13.3$ \ci{+6.7}{+20.0}, beats\\*
+ & Combination + QRL & \pend & & \\*
+ & Plain + stitched head & \pend & & \\*
+ & Plain + QRL & 72 / 70 / 76 & 72.7 & $-54.0$ \ci{-63.3}{-44.7}, beaten\\*
+ & Plain & 2 / 4 / 8 & 4.7 & $+14.0$ \ci{+7.3}{+21.3}, beats\\
+\midrule
+Cube & Full method & 56 / 56 / 58 & 56.7 & \\*
+ & Combination & 62 / 58 / 72 & 64.0 & $-7.3$ \ci{-18.0}{+3.3}\\*
+ & Combination + QRL & 58 / 64 / 56 & 59.3 & $-2.7$ \ci{-14.0}{+8.7}\\*
+ & Plain + stitched head & 40 / 36 / 38 & 38.0 & $+18.7$ \ci{+7.3}{+30.0}, beats\\*
+ & Plain + QRL & 38 / 50 / 56 & 48.0 & $+8.7$ \ci{-0.7}{+17.3}\\*
+ & Plain & 40 / 48 / 46 & 44.7 & $+12.0$ \ci{+1.3}{+22.7}, beats\\
+\midrule
+Push-T & Full method & 38 / 44 / 34 & 38.7 & \\*
+ & Combination & 44 / 42 / 44 & 43.3 & $-4.7$ \ci{-15.3}{+5.3}\\*
+ & Combination + QRL & 38 / 38 / 32 & 36.0 & $+2.7$ \ci{-6.0}{+11.3}\\*
+ & Plain + stitched head & \pend & & \\*
+ & Plain + QRL & 48 / 44 / 52 & 48.0 & $-9.3$ \ci{-19.3}{+0.7}\\*
+ & Plain & 44 / 32 / 36 & 37.3 & $+1.3$ \ci{-8.0}{+10.7}\\
+\midrule
+FourRoom, three doors & Full method & 84 / 88 / 78 & 83.3 & \\*
+ & Combination & 74 / 60 / 70 & 68.0 & $+15.3$ \ci{+4.7}{+26.0}, beats\\*
+ & Combination + QRL (added) & 58 / 58 / 72 & 62.7 & $+20.7$ \ci{+8.0}{+33.3}, beats\\*
+ & Combination + QRL (replace) & 100 / 100 / 100 & 100.0 & $-16.7$ \ci{-24.7}{-9.3}, beaten\\*
+ & Combination + T2G (replace) & 100 / 100 / 98 & 99.3 & $-16.0$ \ci{-24.7}{-8.7}, beaten\\*
+ & Plain + stitched head & 26 / 22 / 30 & 26.0 & $+57.3$ \ci{+44.7}{+69.3}, beats\\*
+ & Plain + QRL (added) & 48 / 42 / 46 & 45.3 & \\*
+ & Plain + QRL (replace) & 86 / 88 / 88 & 87.3 & $-4.0$ \ci{-14.7}{+7.3}\\*
+ & Plain & 2 / 2 / 0 & 1.3 & $+82.0$ \ci{+73.3}{+89.3}, beats\\
+\midrule
+FourRoom, normal & Full method & 100 / 100 / 100 & 100.0 & \\*
+ & Combination & 100 / 100 / 100 & 100.0 & $0.0$ \ci{0.0}{0.0}\\*
+ & Combination + QRL & 100 / 100 / 100 & 100.0 & $0.0$ \ci{0.0}{0.0}\\*
+ & Plain + stitched head & \pend & & \\*
+ & Plain + QRL & 100 / 100 / 100 & 100.0 & \\*
+ & Plain & 64 / 68 / 70 & 67.3 & $+32.7$ \ci{+22.7}{+43.3}, beats\\
+\midrule
+Scene, 20 steps & Full method & 42 / 46 / 48 & 45.3 & \\*
+ & Combination & 38 / 46 / 56 & 46.7 & $-1.3$ \ci{-8.0}{+5.3}\\*
+ & Combination + QRL & 46 / 56 / 44 & 48.7 & $-3.3$ \ci{-10.0}{+3.3}\\*
+ & Plain + stitched head & 46 / 52 / 52 & 50.0 & $-4.7$ \ci{-13.3}{+3.3}\\*
+ & Plain + QRL & 42 / 50 / 42 & 44.7 & $+0.7$ \ci{-7.3}{+8.0}\\*
+ & Plain & 48 / 52 / 48 & 49.3 & $-4.0$ \ci{-12.0}{+4.0}\\
+\midrule
+Scene, 80 steps & Full method & 18 / 14 / 10 & 14.0 & \\*
+ & Combination & 16 / 14 / 16 & 15.3 & $-1.3$ \ci{-8.0}{+4.0}\\*
+ & Combination + QRL & 16 / 18 / 8 & 14.0 & $0.0$ \ci{-6.0}{+6.7}\\*
+ & Plain + stitched head & 10 / 10 / 10 & 10.0 & $+4.0$ \ci{-3.3}{+11.3}\\*
+ & Plain + QRL & 12 / 18 / 18 & 16.0 & $-2.0$ \ci{-8.0}{+3.3}\\*
+ & Plain & 12 / 14 / 8 & 11.3 & $+2.7$ \ci{-3.3}{+9.3}\\
+\midrule
+Scene, 160 steps & Full method & 4 / 2 / 4 & 3.3 & \\*
+ & Combination & 8 / 8 / 6 & 7.3 & $-4.0$ \ci{-8.7}{0.0}\\*
+ & Combination + QRL & 10 / 4 / 6 & 6.7 & $-3.3$ \ci{-8.7}{+2.0}\\*
+ & Plain + stitched head & \pend & & \\*
+ & Plain + QRL & 2 / 4 / 6 & 4.0 & $-0.7$ \ci{-3.3}{+2.0}\\*
+ & Plain & 4 / 2 / 2 & 2.7 & $+0.7$ \ci{0.0}{+2.0}\\
+\midrule
+Scene, 240 steps & Full method & \pend & & \\*
+ & Combination & 2 / 2 / 0 & 1.3 & \\*
+ & Combination + QRL & \pend & & \\*
+ & Plain + stitched head & \pend & & \\*
+ & Plain + QRL & \pend & & \\*
+ & Plain & 0 / 0 / 0 & 0.0 & \\
+\end{longtable}
+}
+
+The following notes complete the table.
+\begin{itemize}
+\item \emph{Source of the QRL rows.} Plain + QRL at AntMaze's normal goals and at five cells is the re-run of the QRL head on Torch (85.3 and 66.7). Table~1 of the summary uses the Cloud Bursting head (82.7 and 68.7 at training seed 42). Plain + QRL at FourRoom (normal and three doors) and at six and seven cells is the Cloud Bursting head; the Torch re-run of the two FourRoom cells is \pend.
+\item \emph{Pending cells.} Plain + stitched head at six and seven cells, at FourRoom's normal goals, in Push-T and in Scene at 160 and 240 steps, and the full method at Scene 240, wait on their heads or on an evaluation slot. The combination + QRL cells at seven cells and at Scene 240, and plain + QRL at Scene 240, wait on evaluation jobs of the baseline matrix. A row without an interval has a pending cell or is evaluated on Cloud Bursting (the combination and plain at six cells, and plain + QRL in FourRoom).
+\item \emph{AntMaze, six and seven cells.} The full method solves 32.7\% at six cells and 18.7\% at seven cells. It is above the combination alone at seven cells ($+13.3$) and far below plain + QRL at both distances ($-26.0$ and $-54.0$). The stitched head thus does not give the far-goal gain of QRL.
+\item \emph{FourRoom, three doors.} The full method (83.3\% on three planner seeds) is above the combination alone (68.0\%) and above QRL added to the cost (62.7\%), and below QRL as the only cost (100\%). The stitched head is run in added mode only, so the comparison with the two replace-mode rows mixes the head and the mode. The difference from plain + QRL as the only cost (87.3\%) is $-4.0$ \ci{-14.7}{+7.3}, and the interval includes 0. The full method is 57.3 points above plain + stitched head (26.0\%). The interval against plain + QRL (added) is not computed, because that row is evaluated on Cloud Bursting. At FourRoom's normal goals the full method solves 100\%, the same as the combination alone.
+\item \emph{Scene.} Every interval includes 0 at 20, 80 and 160 steps. At 80 steps and beyond, every method is within 5 points of plain, so these sets do not separate the methods.
+\end{itemize}
+
+The following table gives the positive-only heads on the three models at AntMaze. The stitched head is the best positive-only head on plain and passes the rule that I filed for it (five cells at least 58.7 and normal at least 77.7), against my own forecast. It helps the length-loss model and the combination less than it helps plain.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Positive-Only Heads at AntMaze. Tasks solved (\%), normal goals / goals five cells away, training seed 42, mean over three planner seeds. The first three heads use pairs within one episode (tags \texttt{podsig}, \texttt{podreg}, \texttt{podexp}); the next two add stitched pairs (tags \texttt{sp\_reg\_q50}, \texttt{sp\_exp\_q50}). ``Stitched head'' elsewhere in this document is \texttt{sp\_exp\_q50}. QRL is the Torch re-run.}
+\label{tab:podheads}
+\begin{tabular}{lccc}
+\toprule
+Head & Plain & Length loss & Combination\\
+\midrule
+None & 42.0 / 8.7 & 51.3 / 4.7 & 72.7 / 28.7\\
+Within episode, \texttt{podsig} & 54.0 / 4.7 & -- & --\\
+Within episode, \texttt{podreg} & 74.7 / 26.7 & -- & --\\
+Within episode, \texttt{podexp} & 77.3 / 54.0 & \pend & 72.0 / 54.0\\
+Stitched, \texttt{sp\_reg\_q50} & 76.7 / 45.3 & -- & --\\
+Stitched, \texttt{sp\_exp\_q50} & 79.3 / 61.3 & 76.0 / 38.0 & 75.3 / 44.7\\
+QRL & 85.3 / 66.7 & 76.0 / 61.3 & 77.3 / 56.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The following items are not finished or were stopped.
+\begin{itemize}
+\item The controls for the source of the neighbors (level-1 latent, pixels, random pairs) are \pend. Without them, the claim that the world model's level-2 latent selects useful pairs is not tested.
+\item A second neighbor threshold gives a pair count within 0.65\% of the first, so only one threshold is trained.
+\item Heads with a non-contrastive regularizer are trained, and their distance at 32 macro-steps is 3.1, 3.0 and 3.9 times their distance at 1 macro-step, against a filed bar of 8. Their evaluations are not run.
+\item A variant with a sliced variance regularizer was dropped at my request before any result.
+\item The within-episode head \texttt{podexp} on the length-loss model is \pend.
+\end{itemize}
+
+\subsection{DROID: End Distance and Fr\'echet Fidelity}
+The summary reports the end distance over all seven action dimensions, which is the measure that I fixed in the prediction files of 14 and 16 December. The H-JEPA paper reports the Fr\'echet fidelity, which compares the whole xyz path of the hand with the recorded path (0\% is an arm that does not move, 100\% is the recorded path). The paper states that an end distance cannot see whether the plan descends to the object, and that its seven-dimensional variant is dominated by the gripper. My evaluation code saves both measures for every run. The following table gives both, with the position-only end distance. The two measures give different orders for QRL: QRL lowers the seven-dimensional end distance of VTLR, but it lowers the fidelity of both models at all three training seeds. VTLR is above plain with QRL on the fidelity at all three training seeds, and it is below plain at two of the three.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{DROID: Three Measures. 16 clips, training seeds 42--44, planner seeds 1--3. Fidelity: median over the nine cells, as in the H-JEPA paper (the paper uses planner seeds 42--44). End distance: mean over the nine cells. VTLR is VTL with the residual predictor.}
+\label{tab:droidfid}
+\begin{tabular}{lccc}
+\toprule
+Method & Fr\'echet fidelity (\%) $\uparrow$ & End distance, 7 dims $\downarrow$ & End distance, xyz $\downarrow$\\
+\midrule
+Plain & 39.5 & 2.988 & 0.170\\
+Plain + QRL & 35.0 & 2.987 & 0.195\\
+Plain + CRL & 34.3 & 3.065 & 0.197\\
+Plain + HILP & 40.4 & 3.024 & 0.178\\
+Plain + T2G & 39.9 & 3.045 & 0.169\\
+VTL & 37.0 & 2.922 & 0.179\\
+VTLR & 38.2 & 2.884 & 0.163\\
+VTLR + stitched head & 37.7 & 2.793 & 0.165\\
+VTLR + QRL & 36.0 & 2.702 & 0.182\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Overlap between episodes (sentence moved from the summary on 21 Dec).} When I built the stitched pairs on 17 Dec, I recorded, for each state, the distance to the nearest state of another episode in the level-2 latent space of the VTLR model. The following are the shares of states that have such a neighbor within one median macro-step, and the median distance to the nearest neighbor in units of one median macro-step (training seed 42):
+\begin{itemize}
+\item AntMaze: 99.99\%, 0.08. FourRoom: 100\%, 0.06. Push-T: 0.06 (distance). Cube: 0.09 (distance). Scene: 0.45 (distance).
+\item DROID: 1.6\%, 3.26 (training seeds 43 and 44: 1.6\% and 1.6\%).
+\end{itemize}
+Within the tenth percentile of one macro-step, the shares are 99.3\% in AntMaze and 0.1\% in DROID. The summary states as a possible reason, which I did not test, that the random pairs of QRL therefore compare unrelated scenes on DROID. Note that Cube has a value close to the mazes, so this measure does not explain the result in Cube.
+
+\subsection{DROID}
+DROID has no simulator, so the metric is the open-loop end distance on 16 curated clips, as a mean over planner seeds 1, 2 and 3. A lower value shows a plan that ends closer to the recorded end. The following table gives the combination with each head at three training seeds. QRL is the only head whose paired interval excludes 0, and it leads the stitched head at every training seed.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{DROID: Open-Loop End Distance of the Combination with a Head. Three training seeds. ``Difference'': head minus no head, mean of the per-seed differences, with the 95\% paired $t$-interval over training seeds.}
+\label{tab:droid}
+\begin{tabular}{lccccc}
+\toprule
+Head on the combination & Seed 42 & Seed 43 & Seed 44 & Mean & Difference\\
+\midrule
+No head & 2.829 & 2.826 & 2.996 & 2.884 & \\
+Stitched head & 2.809 & 2.611 & 2.959 & 2.793 & $-0.091$ \ci{-0.361}{+0.180}\\
+Within episode, \texttt{podexp} & 2.912 & 2.723 & 3.039 & 2.891 & $+0.008$ \ci{-0.237}{+0.252}\\
+Within episode, \texttt{podreg} & 2.726 & 2.827 & 2.936 & 2.829 & $-0.054$ \ci{-0.183}{+0.074}\\
+QRL & 2.719 & 2.585 & 2.801 & 2.702 & $-0.182$ \ci{-0.347}{-0.016}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The stitched head minus QRL is $+0.091$ \ci{-0.073}{+0.256} ($+0.090$ / $+0.025$ / $+0.158$ per training seed). On the plain DROID model the reference values are 2.988 (plain), 2.922 (length loss), 2.857 (residual) and 2.884 (combination), and the seed-to-seed half-width there is 0.03 to 0.46. Note that no difference between these four arms is established at three training seeds.
+
+\subsection{Other Negative Results}
+The following list gives the remaining negative and mixed results of the project, each with the place of its numbers.
+\begin{enumerate}
+\item \emph{The length loss alone at far goals.} It does not help at FourRoom's goals three doors away (0.7 / 1.3 / 0.7 against 1.3 / 1.3 / 0.0 for plain, three training seeds) or at AntMaze's goals five and seven cells away (Table~\ref{tab:far}).
+\item \emph{Composition beyond the data.} No arm without a learned distance exceeds 6.0\% at six, seven or nine cells in AntMaze (Table~\ref{tab:far}).
+\item \emph{Scene.} The length loss loses 8.7 points (Table~\ref{tab:paired}).
+\item \emph{Push-T and Cube.} The gain is not significant (Table~\ref{tab:intervals}).
+\item \emph{Near goals.} The combination loses to plain at FourRoom goals one door away (Figure~\ref{fig:tradeoff}a).
+\item \emph{Single level.} Variable-length training of a single-level model does not help in Push-T or FourRoom, and a short-biased schedule does not help in AntMaze (Appendix~\ref{sec:single}).
+\item \emph{Variable-length lower level.} Its effect is not consistent (Table~\ref{tab:lower}).
+\item \emph{Joint training.} It is worse than the frozen protocol in eight confounded cells (Table~\ref{tab:joint}).
+\item \emph{A head atop the length loss or the combination at normal goals.} It does not add to plain with the same head (Appendix~\ref{sec:dist}).
+\item \emph{A distance term inside the model.} It helps at normal goals and does not help at far goals (Appendix~\ref{sec:b6}).
+\item \emph{Positive-only heads within one episode.} They do not stitch: \texttt{podreg} solves 26.7\% at five cells against 66.7\% for QRL (Table~\ref{tab:podheads}).
+\item \emph{CRL as a distance.} It helps least and solves 4.7\% at FourRoom's far goals (Table~\ref{tab:distfar}).
+\item \emph{Accounts of the mechanism that fail.} More reachable waypoints, a more accurate predictor, an easier landscape, a ``how far'' direction, the size of the start noise alone, and the stored set alone (Appendix~\ref{sec:b4} and Table~\ref{tab:pred}).
+\item \emph{The filed Push-T account.} The ``foothold'' account is undecided, and no prediction is filed for the account in the summary.
+\item \emph{Out-of-distribution goals in Scene.} The 80-step set is at the floor and cannot answer the question (Table~\ref{tab:pred}).
+\end{enumerate}
+
+\section{Learned-Distance Comparison}\label{sec:dist}
+The aim of this section is to give the comparison of Section~6 of the summary in full: the heads, every cell, the two ways a head can enter the score, and the cells that are pending.
+
+\subsection{Heads}
+I train the following heads on the frozen level-2 states of a world model. All of them train on hindsight goals from the same offline data, and they change only the planner's score.
+\begin{enumerate}
+\item \emph{CRL}: a contrastive critic \citep{eysenbach2022crl}. The paper does not use its critic as a distance, so my read-out of it as one is an adaptation.
+\item \emph{QRL}: a quasimetric \citep{wang2023qrl} with an IQE head, without its transition model.
+\item \emph{HILP}: a temporal-distance embedding \citep{park2024hilp}. Its distance is discounted, so it may also flatten far from the goal.
+\item \emph{T2G}: my re-implementation of \citet{yu2026t2g} in my harness, adapted to the hierarchical model.
+\end{enumerate}
+A head enters the score in one of two modes. In the \emph{added} mode, the squared head distance is added to the latent goal distance with weight 1, exactly as the position read-out. In the \emph{replace} mode, the head distance is the only cost. CRL, QRL and HILP are added. T2G replaces the latent cost, with power 1, which is the head's native use.
+
+\textbf{Cost of a head (removed sentence).} Each learned distance needs ``a trained head (12 heads in one job of 5.4 A100-hours) and one head pass per candidate per search step''. The 12 heads are 3 kinds for 4 models. Table~\ref{tab:time} gives the measured planning time.
+
+\subsection{Normal Goals}
+The following table gives every cell at normal goals. In AntMaze the three heads on plain are above the length loss at every training seed (aside from CRL at training seeds 43 and 44). In Cube the combination without a head is the best row.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Learned Distances at Normal Goals. Tasks solved (\%), mean over planner seeds 42--44. AntMaze: training seeds 42 / 43 / 44 and their mean where three exist. Other columns: training seed 42. $^a$Cloud Bursting heads. $^b$Read from the status table of the baseline matrix. $^c$Three training seeds: 43.3 / 44.0 / 49.3 (Push-T), 64.0 / 65.3 / 62.7 (Cube), 100 / 100 / 100 (FourRoom).}
+\label{tab:distnormal}
+\begin{tabular}{lccccc}
+\toprule
+Method & AntMaze & FourRoom & Push-T & Cube & Scene\\
+\midrule
+Plain & 42.0 / 43.3 / 20.0 (35.1) & 67.3 & 37.3 & 44.7 & 49.3\\
+Length loss & 51.3 / 72.7 / 68.7 (64.2) & 98.0 & 39.3 & 47.3 & 40.7\\
+Combination$^c$ & 72.7 / 65.3 / 71.3 (69.8) & 100 & 43.3 & 64.0 & 46.7\\
+Plain + read-out & 87.3 / 79.3 / 83.3 (83.3) & 100 & -- & -- & --\\
+Plain + CRL$^a$ & 72.7 / 67.3 / 64.0 (68.0) & 86.7 & 30.0$^b$ & 27.3$^b$ & 44.0$^b$\\
+Plain + QRL$^a$ & 82.7 / 76.7 / 86.7 (82.0) & 100 & -- & -- & --\\
+Plain + QRL (Torch re-run) & 85.3 & \pend & 48.0 & 48.0 & 44.7\\
+Plain + HILP$^a$ & 76.0 / 77.3 / 72.0 (75.1) & 100 & 52.7$^b$ & 46.7$^b$ & 47.3$^b$\\
+Plain + T2G & 78.0 & 100 & 48.7 & 44.7 & 42.7\\
+Length loss + QRL & 76.0 / 82.0 / 76.7 (78.2) & -- & -- & -- & --\\
+Combination + QRL & 77.3 & 100 & 36.0 & 59.3 & 48.7\\
+Combination + T2G & 68.7 & 100 & 39.3 & 60.7 & 43.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The per-planner-seed values of the AntMaze heads are as follows (training seeds 42, 43, 44). CRL: 78 / 72 / 68, 78 / 60 / 64 and 72 / 52 / 68. QRL: 82 / 82 / 84, 72 / 82 / 76 and 90 / 90 / 80. HILP: 78 / 76 / 74, 78 / 82 / 72 and 78 / 68 / 70. The FourRoom read-out cell is a CPU run at planner seed 42.
+
+\textbf{A head atop the length loss or the combination (moved from the summary).} At normal goals, a head atop the length loss or the combination does not help beyond plain with the same head.
+\begin{itemize}
+\item AntMaze, three training seeds: length loss + QRL 78.2\%, plain + QRL 82.0\% ($-3.8$ \ci{-12.4}{+5.3}, paired hierarchical bootstrap; Table~\ref{tab:intervals}).
+\item AntMaze, training seed 42: combination + QRL 77.3\%, combination 72.7\% ($+4.7$ \ci{-4.0}{+12.7}).
+\item Cube, training seed 42: plain + QRL 48.0\%, combination + QRL 59.3\%, combination alone 64.0\%.
+\item Push-T, training seed 42: combination + QRL 36.0\% and combination + T2G 39.3\%, against 43.3\% for the combination alone and 48.0\% for plain + QRL.
+\end{itemize}
+
+\subsection{Far Goals}
+The following table gives every far-goal cell at training seed 42. In AntMaze, QRL, HILP and T2G on plain solve 65\% to 69\% at five cells, where no arm without a head exceeds 28.7\%. In FourRoom, the combination with a head as its only cost solves 99\% to 100\%.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Learned Distances at Far Goals. Tasks solved (\%), training seed 42, planner seeds 42 / 43 / 44 and their mean. ``(replace)'': the head is the only cost. All other heads are added. $^a$Cloud Bursting heads. A blank cell is not run.}
+\label{tab:distfar}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{3}{c}{AntMaze} & FourRoom\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}
+Method & Five cells & Six cells & Seven cells & Three doors\\
+\midrule
+Plain & 8 / 10 / 8 (8.7) & 2 / 6 / 6 (4.7) & 2 / 4 / 8 (4.7) & 2 / 2 / 0 (1.3)\\
+Length loss & 8 / 2 / 4 (4.7) & & 0 / 0 / 0 (0.0) & 0 / 2 / 0 (0.7)\\
+Combination & 32 / 30 / 24 (28.7) & 8 / 2 / 8 (6.0) & 4 / 4 / 8 (5.3) & 74 / 60 / 70 (68.0)\\
+Plain + CRL$^a$ & 38 / 40 / 42 (40.0) & & & 4 / 6 / 4 (4.7)\\
+Plain + QRL$^a$ & 66 / 72 / 68 (68.7) & 54 / 60 / 62 (58.7) & 72 / 70 / 76 (72.7) & 48 / 42 / 46 (45.3)\\
+Plain + QRL (Torch re-run) & 64 / 68 / 68 (66.7) & & & \\
+Plain + HILP$^a$ & 64 / 66 / 66 (65.3) & & & 48 / 42 / 46 (45.3)\\
+Plain + T2G (replace) & 70 / 60 / 76 (68.7) & & & 40 / 40 / 38 (39.3)\\
+Plain + QRL (replace) & & & & 86 / 88 / 88 (87.3)\\
+Length loss + QRL & 61.3 & & & \\
+Combination + QRL & 52 / 52 / 66 (56.7) & 56 / 36 / 52 (48.0) & \pend & 58 / 58 / 72 (62.7)\\
+Combination + QRL (replace, power 1) & & & & 100 / 100 / 100 (100)\\
+Combination + QRL (replace, power 2) & & & & 100 / 100 / 100 (100)\\
+Combination + T2G (replace) & 60 / 62 / 56 (59.3) & & & 100 / 100 / 98 (99.3)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note that QRL and HILP give the same three values at FourRoom's far goals (48 / 42 / 46); I read each from its own result file. The prediction file for QRL at six cells lists the same three values in another order (62 / 54 / 60).
+
+\subsection{Replace Mode and Added Mode at FourRoom's Far Goals}
+The combination with T2G solves 99.3\% of FourRoom's far goals, against 62.7\% with QRL. These two cells differ in two things at once: the head, and the way the head enters the cost. I thus run QRL in the replace mode. The prediction and its rule are filed before the run (Table~\ref{tab:pred}, \texttt{t2g\_both}).
+\begin{itemize}
+\item Combination + QRL, replace mode, minus added mode: $+37.3$ \ci{+27.3}{+48.0}.
+\item Combination + T2G minus combination + QRL, both in replace mode: $-0.7$ \ci{-2.0}{0.0}.
+\item Combination + QRL in replace mode minus the combination alone: $+32.0$ on the mean (100.0 against 68.0).
+\item Combination + QRL in added mode minus the combination alone: $-5.3$ \ci{-20.7}{+10.0}.
+\item Combination + QRL minus plain + QRL, both in replace mode: $+12.7$ \ci{+5.3}{+22.0}.
+\item Combination + T2G minus plain + T2G, both in replace mode: $+60.0$ \ci{+47.3}{+72.0}.
+\item Plain + T2G minus plain + QRL, both in replace mode: $-48.0$ \ci{-60.7}{-35.3}.
+\item The combination alone minus plain + QRL in replace mode: $-19.3$ \ci{-32.7}{-6.0}.
+\item Plain + QRL, replace mode, minus added mode: $+42.0$ \ci{+30.0}{+54.0}. Note that the added-mode cell is evaluated on Cloud Bursting.
+\end{itemize}
+By the filed rule, the replace mode accounts for the gap, rather than the head. My forecast for QRL in the replace mode was about 85\%; the result is above it. 
+
+Plain + QRL as the only cost solves 87.3\% (planner seeds 42 / 43 / 44: 86 / 88 / 88). This cell uses the plain model's existing QRL head, which is trained on Cloud Bursting, and the evaluation runs on Torch. On the combination, the head does not matter in the replace mode (QRL 100\%, T2G 99.3\%), whereas on plain it does (QRL 87.3\%, T2G 39.3\%). The combination thus adds 12.7 points to a learned QRL cost, and most of the far-goal result with a learned cost is the cost itself. The world model matters more under T2G as the only cost (39.3\% on plain against 99.3\% on the combination). My forecast for plain + QRL in the replace mode was 40 to 55\%; the result is above it. The file sets no rule for this cell. At AntMaze's goals five cells away the order is the other way (plain + T2G 68.7\%, combination + T2G 59.3\%; $+9.3$ \ci{-3.3}{+22.0}).
+
+\textbf{Training seeds 43 and 44.} The following table repeats the T2G cells at the two other training seeds. The T2G heads are trained anew on each model's own training split.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{FourRoom's Far Goals at Three Training Seeds. Tasks solved (\%), goals three doors away, planner seeds 42 / 43 / 44 and their mean. ``(replace)'': the head is the only cost. $^a$Cloud Bursting runs.}
+\label{tab:farseeds}
+\begin{tabular}{lccc}
+\toprule
+Method & Training seed 42 & Training seed 43 & Training seed 44\\
+\midrule
+Combination + T2G (replace) & 100 / 100 / 98 (99.3) & 100 / 100 / 100 (100.0) & 100 / 100 / 98 (99.3)\\
+Plain + T2G (replace) & 40 / 40 / 38 (39.3) & 62 / 70 / 66 (66.0) & 50 / 48 / \pend\\
+Combination & 74 / 60 / 70 (68.0) & \pend & 68 / 70 / 74 (70.7)$^a$\\
+Plain & 2 / 2 / 0 (1.3) & 2 / 2 / 0 (1.3)$^a$ & 0 / 0 / 0 (0.0)$^a$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The file sets two rules for these seeds.
+\begin{enumerate}
+\item \emph{The T2G result on the combination replicates} if the combination + T2G solves at least 90\% at each new seed. It solves 100.0\% and 99.3\%, so the rule holds. The mean over the three training seeds is 99.6\%.
+\item \emph{The changes to the world model matter under T2G} if the combination + T2G is at least 30 points above plain + T2G at each new seed. At training seed 43 the difference is $+34.0$ \ci{+22.0}{+46.7}, so the rule holds at that seed. Training seed 44 is \pend.
+\end{enumerate}
+Note that plain + T2G differs a lot between training seeds: 39.3\% at training seed 42 and 66.0\% at training seed 43, against my forecast of 25 to 55\%. The gain of the combination under T2G is thus $+60.0$ at training seed 42 and $+34.0$ at training seed 43, and the value at one seed does not give its size. The combination + T2G does not vary (99.3, 100.0, 99.3). At training seed 44 the combination + T2G is 28.7 points above the combination alone \ci{+18.0}{+40.0}, and at training seed 43 plain + T2G is 64.7 points above plain \ci{+52.0}{+76.7}.
+
+The following cells are \pend: the third planner seed of plain + T2G at training seed 44, and the combination without a head at training seed 43. They wait on the follow-up jobs of 17 December.
+
+\subsection{QRL Trained on Fewer Episodes}
+The summary states that QRL keeps 82.7\% when trained on 10\% of the episodes. The following table gives every cell. The filed premise (QRL loses at least 10 points at five cells with 10\% of the episodes) does not hold: the loss is 2.0 points \ci{-11.3}{+7.3}.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{QRL Head Trained on a Share of the AntMaze Episodes. Tasks solved (\%), normal goals / goals five cells away, training seed 42, mean over three planner seeds, Torch heads.}
+\label{tab:fraction}
+\begin{tabular}{lccc}
+\toprule
+Model & 100\% of episodes & 25\% & 10\%\\
+\midrule
+Plain + QRL & 85.3 / 66.7 & -- / 65.3 & 82.7 / 64.7\\
+Length loss + QRL & 76.0 / 61.3 & 78.7 / 65.3 & 83.3 / 66.0\\
+Combination + QRL & 77.3 / 56.7 & 71.3 / 68.7 & 69.3 / 59.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Plain + QRL at 10\% of the episodes solves 84 / 74 / 90 at normal goals and 66 / 66 / 62 at five cells.
+
+\section{Reproducibility}\label{sec:repro}
+The aim of this section is to state which script draws each figure, which commands build the report, where the results are stored, and what compute was used.
+
+\subsection{Figures and Scripts}
+The following table maps each figure to its script. Every script reads the result files and writes into the folder \texttt{figures}.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Scripts That Draw the Figures. All paths are under \texttt{report/}.}
+\label{tab:scripts}
+\setlength{\tabcolsep}{3pt}\begin{tabular}{L{4.0cm}L{5.3cm}L{6.4cm}}
+\toprule
+Figure & Script & Output\\
+\midrule
+Summary, Figure 1 & \texttt{scripts/make\_schematic.py} & \texttt{figures/schematic.pdf}\\
+Summary, Figures 2 and 3 & \texttt{scripts/make\_dec17\_figures.py} & \texttt{figures/where.pdf}, \texttt{results.pdf}, \texttt{numbers\_dec17.json}\\
+Figures~\ref{fig:expert} and \ref{fig:antdist}; Tables~\ref{tab:headline}--\ref{tab:paired} and \ref{tab:droid} & \texttt{scripts/make\_appendix\_figures.py} & \texttt{figures/appendix\_expert\_trips.pdf}, \texttt{appendix\_antmaze\_distance.pdf}, \texttt{appendix\_numbers.json}\\
+Figures~\ref{fig:far}, \ref{fig:mechanism} and \ref{fig:tradeoff} & \texttt{scripts/make\_figures.py} & \texttt{figures/far\_goals.pdf}, \texttt{mechanism.pdf}, \texttt{tradeoff\_ablation.pdf}, \texttt{numbers.json}\\
+Talk figures & \texttt{scripts/make\_talk\_figures.py} & \texttt{talk/figures/}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note that two sets of values are typed into \texttt{make\_dec17\_figures.py} as constants rather than read from files: (1) the four intervals of Figure~3a of the summary, and (2) the causal-test values of Figure~3b. The four intervals are the paired values of Table~\ref{tab:intervals}, which \texttt{make\_appendix\_figures.py} computes from the result files, and Appendix~\ref{sec:causal} gives the values of Figure~3b with their per-seed cells. \texttt{make\_figures.py} also holds some typed constants.
+
+\subsection{Commands}
+The following commands rebuild the report from the result files.
+\begin{verbatim}
+python report/scripts/make_schematic.py
+python report/scripts/make_dec17_figures.py
+python report/scripts/make_figures.py
+python report/scripts/make_appendix_figures.py
+cd report && tectonic -X compile summary.tex
+tectonic -X compile appendix.tex
+\end{verbatim}
+The following commands train one upper level with the length loss on a frozen lower level, make its evaluation twin with the length held at 2, and evaluate it (from \texttt{README.md}).
+\begin{verbatim}
+cd h_jepa
+python train_l3.py --name <name> --seed 42 --mode random \
+  --d_min 1 --d_max 3 --hist "1:0.34;2:0.33;3:0.33" \
+  --level 2 --config ant_hjepa_l2_seg \
+  --pretrained <lower-level ckpt> --cache <train cache> \
+  --val_cache <val cache> --out_root <ckpt dir>
+python make_forced_dur.py <name> <name>_fd2 2
+python eval.py --config-name fourroom_l2_seg policy=<twin ckpt> seed=42 \
+  output.dir=<out dir>
+\end{verbatim}
+The controls use \texttt{--dur\_loss\_weight 0} (no loss) and \texttt{--no\_dur\_input} (length loss without the length input). The diff against the released H-JEPA code is \texttt{git diff 840e76b -- h\_jepa stable\_worldmodel}.
+
+\subsection{Seeds and Result Files}
+\begin{itemize}
+\item Training seeds are 42, 43 and 44. A run folder without a suffix is training seed 42, and the suffixes \texttt{\_ts43} and \texttt{\_ts44} name the other two.
+\item Planner seeds are 42, 43 and 44 (folders \texttt{p42}, \texttt{p43}, \texttt{p44}). DROID uses planner seeds 1, 2 and 3.
+\item One evaluation is one file \texttt{<root>/<model>\_fd2/<task set>/p<seed>/metrics.yaml}, with the fields \texttt{success\_rate} and \texttt{episode\_successes} (50 tasks). Its \texttt{eval\_config.yaml} holds the planner settings and the seed.
+\item The model folders are \texttt{l2o\_fixed2} (plain), \texttt{l2o\_rand\_uni} (length loss), \texttt{l2o\_rand\_uni\_nd} (no loss), \texttt{l2o\_fact\_fixed2\_resid} (residual) and \texttt{l2o\_fact\_uni\_resid} (combination), with an environment prefix (none for AntMaze).
+\item Torch results are under \texttt{HJEPA\_HOME/results}, with diagnostics in its folder \texttt{diag}. Cloud Bursting results are in a separate folder that the scripts name at their top.
+\item Bootstrap intervals in \texttt{make\_appendix\_figures.py} use 10{,}000 draws and random seed 0.
+\item \texttt{report/CLAIM\_AUDIT.md} traces every number of the summary to its file, and its last section, ``Appendix sources'', does the same for this document.
+\end{itemize}
+
+\subsection{Compute}
+\begin{itemize}
+\item Course runs: Cloud Bursting (A100 40 GB), 232.7 GPU-hours by Slurm's counter on 13 December.
+\item Research runs: NYU Torch (A100, L40S, H200). The scheduler records 432 GPU-hours from 25 November and 600 GPU-hours in December up to 17 December, for both of my course projects together.
+\item Learned-distance heads: 12 heads in one packed job of 5.39 A100-hours.
+\item Several evaluations and the diagnostics run on CPU nodes. CPU and GPU evaluations of one model do not give the same task outcomes, so each table states where a row comes from when its rows mix both.
+\end{itemize}
+
+{\small\bibliographystyle{abbrvnat}\bibliography{references}}
+\end{document}

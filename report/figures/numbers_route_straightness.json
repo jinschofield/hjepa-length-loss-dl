@@ -1,0 +1,92 @@
+{
+ "AntMaze": {
+  "full": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.03599025694815575,
+   "straight_mean": 0.0376229202847437,
+   "back_median": 0.4496281271129141,
+   "back_mean": 0.4498016618072225
+  },
+  "goal": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.7322756588538337,
+   "straight_mean": 0.7191644845089392,
+   "back_median": 0.07676767676767676,
+   "back_mean": 0.07421385659849525
+  }
+ },
+ "FourRoom": {
+  "full": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.8898310920069342,
+   "straight_mean": 0.8669144887173359,
+   "back_median": 0.0,
+   "back_mean": 0.0
+  },
+  "goal": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.8898310920069342,
+   "straight_mean": 0.8669144887173359,
+   "back_median": 0.0,
+   "back_mean": 0.0
+  }
+ },
+ "Push-T": {
+  "full": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.2891781695204061,
+   "straight_mean": 0.2829317987716093,
+   "back_median": 0.25983935742971886,
+   "back_mean": 0.2771134167296924
+  },
+  "goal": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.6481554436851615,
+   "straight_mean": 0.6492464379058367,
+   "back_median": 0.06976744186046512,
+   "back_mean": 0.14924707318966093
+  }
+ },
+ "Scene": {
+  "full": {
+   "n": 4900,
+   "still": 0,
+   "straight_median": 0.5261344574844073,
+   "straight_mean": 0.4740357994479655,
+   "back_median": 0.2,
+   "back_mean": 0.2063775510204082
+  },
+  "goal": {
+   "n": 4103,
+   "still": 797,
+   "straight_median": 0.9041268012189493,
+   "straight_mean": 0.777790473413076,
+   "back_median": 0.0,
+   "back_mean": 0.09900031710972547
+  }
+ },
+ "Cube": {
+  "full": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.26683511391871295,
+   "straight_mean": 0.27297288149357657,
+   "back_median": 0.17857142857142858,
+   "back_mean": 0.18785714285714283
+  },
+  "goal": {
+   "n": 50,
+   "still": 0,
+   "straight_median": 0.9276234905749946,
+   "straight_mean": 0.9250208977660586,
+   "back_median": 0.05263157894736842,
+   "back_mean": 0.07313784461152881
+  }
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "AntMaze": {
+  "n": 50,
+  "idle_median": 0.0,
+  "idle_mean": 0.0034564780409106436
+ },
+ "FourRoom": {
+  "n": 50,
+  "idle_median": 0.0,
+  "idle_mean": 0.0
+ },
+ "Push-T": {
+  "n": 50,
+  "idle_median": 0.6793012524719841,
+  "idle_mean": 0.7243568681556932
+ },
+ "Scene": {
+  "n": 4900,
+  "idle_median": 0.65,
+  "idle_mean": 0.5982184061366629
+ },
+ "Cube": {
+  "n": 50,
+  "idle_median": 0.32142857142857145,
+  "idle_mean": 0.32027016687016685
+ }
+}

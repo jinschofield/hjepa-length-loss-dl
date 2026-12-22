@@ -1,0 +1,6 @@
+sp_reg_q50 ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_exp_q50 ant l2o_fixed2 ant_l2_seg_d5 - -
+podexp ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_reg_q50 ant l2o_fixed2 ant_l2_seg - -
+sp_exp_q50 ant l2o_fixed2 ant_l2_seg - -
+podexp ant l2o_fixed2 ant_l2_seg - -

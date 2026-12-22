@@ -1,0 +1,2 @@
+/scratch/js16012/hjepa_home/distheads_sp/pusht_l2o_fact_uni_resid /scratch/js16012/hjepa_home/l3cache/t2g_pusht_l2o_fact_uni_resid_l2z_train.pt /scratch/js16012/hjepa_home/l3cache/t2g_pusht_l2o_fact_uni_resid_l2z_val.pt sp_exp_q50 exp l2
+/scratch/js16012/hjepa_home/distheads_sp/pusht_l2o_fixed2 /scratch/js16012/hjepa_home/l3cache/llqrl_pusht_l2o_fixed2_l2z_train.pt /scratch/js16012/hjepa_home/l3cache/llqrl_pusht_l2o_fixed2_l2z_val.pt sp_exp_q50 exp l2

@@ -1,0 +1,10 @@
+sp_exp_q50_l1 ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_exp_q50_rand ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_exp_q50_pix ant l2o_fixed2 ant_l2_seg_d5 - -
+sp_exp_q50 fourroom fourroom_l2o_fixed2 fourroom_l2_seg - -
+sp_exp_q50 fourroom fourroom_l2o_fixed2 fourroom_l2_seg far_c3 load_eval_trajs_path=assets/eval_trajs/fourroom_far/fourroom_tp35_cross3_goal115_n50_d1.pt,eval.goal_offset_steps=92,eval.eval_budget=322
+sp_exp_q50 ant l2o_fixed2 ant_l2_seg_c6 - -
+sp_exp_q50 ant l2o_fixed2 ant_l2_seg_d7 - -
+sp_exp_q50_l1 ant l2o_fixed2 ant_l2_seg - -
+sp_exp_q50_rand ant l2o_fixed2 ant_l2_seg - -
+sp_exp_q50_pix ant l2o_fixed2 ant_l2_seg - -
